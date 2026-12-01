@@ -33,5 +33,5 @@ The project is free software under the MIT license (see [LICENSE](LICENSE)). It 
 ## Direction
 
 - Support for HDHomeRun clients beyond Plex (for example Jellyfin and Emby), once tested.
-- An optional small web page to review the lineup and channel matches, so the config file is not the only window into what `omnituner` decided.
+- A read-only status page to review the lineup and channel matches, so the config file is not the only window into what `omnituner` decided (done in 0.2.0; editing from the browser stays out, to keep one config file).
 - Broader source matching across providers (guide ids, logos and names) with clear reports of what matched and why.

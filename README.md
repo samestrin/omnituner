@@ -130,6 +130,8 @@ Endpoints served by the tuner:
 | `GET /epg.xml` | The XMLTV guide, keyed by channel number, with icons. |
 | `GET /channels` | Debug: the lineup with groups, plus subscription health, as JSON. |
 | `GET /healthz` | Debug: subscription health, channel count and a guide checksum, as JSON. |
+| `GET /` | The status page, for people (see below). |
+| `GET /status.json` | The status page's data, as JSON. |
 | `GET /custom/<number>` | One web channel (second port, default `8481`). |
 
 The second port also serves its own `/discover.json`, `/lineup.json` and `/lineup_status.json`. Both tuners go into the same Plex DVR, so you see one guide. They stay separate devices because Plex counts streams per device: this way it never starts more IPTV streams than your subscriptions allow, even when web channel slots are free.
@@ -180,6 +182,19 @@ curl -s localhost:8480/channels
 ```
 
 `mta` is the channel number in Plex. `sources` lists every feed of the channel in order of preference: the same stream on each subscription, then other feeds of the same network. When a viewer tunes in, feeds on a subscription that is `down` are tried last. Stream URLs are never shown, because they hold account keys.
+
+### Status page
+
+Open `http://<host>:8480/` in a browser to see what `omnituner` decided and what it is doing. The page is read-only and refreshes every 10 seconds.
+
+![The omnituner status page](docs/images/status-page.png)
+
+- **Subscriptions:** up or down, failed checks in a row, and connections in use out of `max_streams`.
+- **Playing now:** each open Plex stream, with the feed that plays (a subscription, `live` for a web channel, or the offline or VPN image), how long, and how much it sent.
+- **Lineup:** every channel by number block, with its sources (click a row to see them, with each subscription's health) and the show on now. "name only" means the guide has no shows for the channel, only blocks named after it; "no guide" means it has nothing. The filters show these channels, and channels with one source only: the weak spots of the lineup.
+- **Web channels:** type, and whether one is playing.
+
+The page and `/status.json` show no stream, playlist, guide or proxy URLs and no keys. They do show channel names and client addresses, so like the rest of `omnituner` they belong on a trusted network.
 
 ## Configuration
 
@@ -246,7 +261,7 @@ The process exits with a non-zero code when the config file cannot be read or is
 - **Plex loads only public image URLs.** It refuses images from LAN addresses, so `omnituner` cannot serve icons itself; it points at public ones, including two free services (`images.weserv.nl`, `placehold.co`) that you can turn off.
 - **The antenna is not an input stream.** An antenna guide can be merged into `epg.xml`, but a USB or network antenna tuner stays its own device in Plex; Plex puts both tuners in one DVR (see [docs/plex-setup.md](docs/plex-setup.md)).
 - **No discovery broadcast.** Plex finds the tuner when you enter its address; `omnituner` does not answer HDHomeRun network discovery.
-- **No authentication.** Anyone who can reach the ports can watch. Run it on a trusted network only.
+- **No authentication.** Anyone who can reach the ports can watch and can open the status page. Run it on a trusted network only.
 - **One `ffmpeg` process per viewer.** With `remux` on, each stream costs one `ffmpeg` copy process (no re-encode).
 - **A mid-stream switch can show a short glitch** in a recording while the new stream starts.
 - **Web channels depend on third parties.** YouTube, Rumble, Kick and free stream URLs change; a dead source shows the offline image.

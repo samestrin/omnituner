@@ -12,6 +12,7 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -27,6 +28,7 @@ type countWriter struct {
 	mu      sync.Mutex
 	writing bool      // a Write is blocked in Plex's connection
 	since   time.Time // when the current write began, or the last one ended
+	source  string    // the feed playing now (status page)
 }
 
 func (c *countWriter) Write(p []byte) (int, error) {
@@ -145,4 +147,57 @@ func logFFmpeg(tag string, r io.Reader) {
 		}
 	}
 	flush()
+}
+
+// setSource records which feed plays now, for the status page.
+func (c *countWriter) setSource(s string) {
+	c.mu.Lock()
+	c.source = s
+	c.mu.Unlock()
+}
+
+// liveSession is one open Plex request, as the status page shows it.
+type liveSession struct {
+	Kind    string    `json:"kind"`   // "iptv" or "web"
+	ID      string    `json:"id"`     // channel id (IPTV) or number (web)
+	Number  string    `json:"number"` // channel number in Plex
+	Name    string    `json:"name"`
+	Client  string    `json:"client"`
+	Started time.Time `json:"started"`
+	Source  string    `json:"source"` // subscription name, "live", "offline image" or "VPN down image"
+	SentMB  float64   `json:"sent_mb"`
+}
+
+var openSessions = struct {
+	sync.Mutex
+	m map[*countWriter]liveSession
+}{m: map[*countWriter]liveSession{}}
+
+// trackSession lists cw on the status page until the returned func is called.
+func trackSession(cw *countWriter, s liveSession) func() {
+	s.Started = time.Now()
+	openSessions.Lock()
+	openSessions.m[cw] = s
+	openSessions.Unlock()
+	return func() {
+		openSessions.Lock()
+		delete(openSessions.m, cw)
+		openSessions.Unlock()
+	}
+}
+
+// sessionList returns the open sessions, oldest first.
+func sessionList() []liveSession {
+	openSessions.Lock()
+	out := make([]liveSession, 0, len(openSessions.m))
+	for cw, s := range openSessions.m {
+		cw.mu.Lock()
+		s.Source = cw.source
+		s.SentMB = float64(cw.n) / 1e6
+		cw.mu.Unlock()
+		out = append(out, s)
+	}
+	openSessions.Unlock()
+	sort.Slice(out, func(i, j int) bool { return out[i].Started.Before(out[j].Started) })
+	return out
 }

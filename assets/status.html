@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>omnituner</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1b2230; --muted: #5b6577; --line: #e2e5ea;
+    --ok: #1a7f4b; --bad: #c0392b; --warn: #9a6700; --accent: #2557a7; --chip: #eef1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121821; --panel: #1a222e; --text: #ebebeb; --muted: #96a0af; --line: #2a3442;
+      --ok: #3fb97a; --bad: #ef6a5a; --warn: #d9a63a; --accent: #7aa7ff; --chip: #243042;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 20px; margin: 0; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  header .spacer { flex: 1; }
+  main { padding: 16px 20px 40px; max-width: 1200px; margin: 0 auto; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+  section > h2 { font-size: 15px; margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: baseline; }
+  section > h2 .count { color: var(--muted); font-weight: normal; font-size: 13px; }
+  .body { padding: 10px 14px; }
+  .empty { color: var(--muted); padding: 10px 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  tr:last-child td { border-bottom: none; }
+  .subs { display: flex; flex-wrap: wrap; gap: 10px; }
+  .sub { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; min-width: 180px; }
+  .sub .name { font-weight: 600; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.idle { background: var(--muted); }
+  .muted { color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .logo { width: 48px; height: 27px; object-fit: contain; display: block; }
+  .chip { display: inline-block; padding: 1px 7px; border-radius: 10px; background: var(--chip); font-size: 12px; margin: 1px 3px 1px 0; white-space: nowrap; }
+  .chip.bad { color: var(--bad); } .chip.warn { color: var(--warn); } .chip.ok { color: var(--ok); }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  input[type=search] { flex: 1; min-width: 200px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+  label { color: var(--muted); white-space: nowrap; cursor: pointer; }
+  button { font: inherit; color: var(--text); background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .cat { background: var(--bg); font-weight: 600; }
+  .cat td { padding-top: 10px; }
+  .srcs { display: none; }
+  tr.open .srcs { display: block; margin-top: 4px; }
+  tr.ch { cursor: pointer; }
+  .now { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 0 20px 30px; }
+  footer code { background: var(--chip); padding: 1px 5px; border-radius: 4px; }
+  @media (max-width: 700px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>omnituner</h1>
+  <span class="meta" id="meta"></span>
+  <span class="spacer"></span>
+  <span class="meta" id="updated"></span>
+  <button id="pause" type="button">Pause</button>
+</header>
+<main>
+  <section>
+    <h2>Subscriptions</h2>
+    <div class="body subs" id="subs"></div>
+  </section>
+  <section>
+    <h2>Playing now <span class="count" id="sessions-count"></span></h2>
+    <div id="sessions"></div>
+  </section>
+  <section>
+    <h2>Lineup <span class="count" id="lineup-count"></span></h2>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search channel, number, group or show" aria-label="Search the lineup">
+      <label><input type="checkbox" id="f-guide"> No guide</label>
+      <label><input type="checkbox" id="f-one"> One source only</label>
+    </div>
+    <div id="lineup"></div>
+  </section>
+  <section>
+    <h2>Web channels <span class="count" id="web-count"></span></h2>
+    <div id="web"></div>
+  </section>
+</main>
+<footer>
+  Read-only. Endpoints: <code>/discover.json</code> <code>/lineup.json</code> <code>/lineup_status.json</code> <code>/ch/&lt;id&gt;</code> <code>/epg.xml</code> <code>/channels</code> <code>/healthz</code> <code>/status.json</code>
+</footer>
+<script>
+"use strict";
+// All text from playlists and guides is outside input: it is only ever set
+// with textContent or as an attribute value, never parsed as HTML.
+const $ = (id) => document.getElementById(id);
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+}
+function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); }
+function safeImg(src) {
+  if (typeof src !== "string" || !/^https?:\/\//i.test(src)) return null;
+  const i = el("img", { class: "logo", alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+  i.src = src;
+  i.onerror = () => { i.style.visibility = "hidden"; };
+  return i;
+}
+function ago(t) {
+  if (!t) return "never";
+  const s = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 1000));
+  if (s < 60) return s + "s ago";
+  if (s < 3600) return Math.round(s / 60) + "m ago";
+  return Math.round(s / 3600) + "h ago";
+}
+function dur(t) {
+  const s = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? h + "h " + m + "m" : m + "m " + (s % 60) + "s";
+}
+function hm(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+function table(head, rows) {
+  const t = el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", typeof h === "string" ? { text: h } : h)))));
+  const b = el("tbody");
+  rows.forEach(r => b.append(r));
+  t.append(b);
+  return t;
+}
+
+let data = null, paused = false;
+const open = new Set();
+
+function renderMeta() {
+  const parts = ["version " + data.version, "up since " + new Date(data.started).toLocaleString()];
+  parts.push("lineup " + ago(data.lineup_refreshed));
+  parts.push(data.guide_built ? "guide " + ago(data.guide_built) : "guide not built yet");
+  if (data.proxy) parts.push("VPN proxy on");
+  if (data.show_images) parts.push("show images on");
+  $("meta").textContent = parts.join(" · ");
+}
+
+function renderSubs() {
+  const box = $("subs"); clear(box);
+  if (!data.subscriptions.length) { box.append(el("span", { class: "muted", text: "No subscriptions configured." })); return; }
+  for (const s of data.subscriptions) {
+    box.append(el("div", { class: "sub" },
+      el("div", { class: "name" }, el("span", { class: "dot " + (s.down ? "bad" : "ok") }), s.name, " ", el("span", { class: "muted", text: s.down ? "down" : "up" })),
+      el("div", { class: "muted num", text: s.in_use + " of " + s.max + " connections in use" }),
+      el("div", { class: "muted num", text: "last check " + ago(s.last_check) + (s.fails ? " · " + s.fails + " failed in a row" : "") })));
+  }
+}
+
+function renderSessions() {
+  const box = $("sessions"); clear(box);
+  $("sessions-count").textContent = data.sessions.length ? String(data.sessions.length) : "";
+  if (!data.sessions.length) { box.append(el("div", { class: "empty", text: "Nothing is playing." })); return; }
+  box.append(table(["Number", "Channel", "Source", "Playing for", { text: "Sent", class: "hide-sm" }, { text: "Client", class: "hide-sm" }],
+    data.sessions.map(s => {
+      const bad = /image/.test(s.source || "");
+      return el("tr", {},
+        el("td", { class: "num", text: s.number }),
+        el("td", { text: s.name }),
+        el("td", {}, el("span", { class: "chip " + (bad ? "bad" : "ok"), text: s.source || "starting" })),
+        el("td", { class: "num", text: dur(s.started) }),
+        el("td", { class: "num hide-sm", text: s.sent_mb.toFixed(1) + " MB" }),
+        el("td", { class: "muted hide-sm", text: s.client }));
+    })));
+}
+
+function guideChip(c) {
+  if (c.guide === "shows") return null;
+  if (c.guide === "filler") return el("span", { class: "chip warn", text: "name only" });
+  return el("span", { class: "chip warn", text: data.guide_built ? "no guide" : "guide not built" });
+}
+
+function renderLineup() {
+  const box = $("lineup"); clear(box);
+  const q = $("q").value.trim().toLowerCase();
+  const noGuide = $("f-guide").checked, oneSrc = $("f-one").checked;
+  const shown = data.channels.filter(c =>
+    (!noGuide || c.guide !== "shows") &&
+    (!oneSrc || c.sources.length < 2) &&
+    (!q || [c.number, c.name, c.group, c.category, c.now].some(v => (v || "").toLowerCase().includes(q))));
+  $("lineup-count").textContent = shown.length === data.channels.length ? String(data.channels.length) : shown.length + " of " + data.channels.length;
+  if (!shown.length) { box.append(el("div", { class: "empty", text: data.channels.length ? "No channel matches." : "No channels yet: the lineup has not loaded." })); return; }
+  const rows = [];
+  let cat = null;
+  for (const c of shown) {
+    if (c.category !== cat) {
+      cat = c.category;
+      rows.push(el("tr", { class: "cat" }, el("td", { colspan: "5", text: cat || "Other" })));
+    }
+    const downSrc = c.sources.filter(s => s.down).length;
+    const srcList = el("div", { class: "srcs" }, ...c.sources.map(s =>
+      el("span", { class: "chip " + (s.down ? "bad" : ""), title: s.down ? "subscription down" : "" }, s.sub + " · " + s.id)));
+    const now = el("td", { class: "now hide-sm" });
+    if (c.now) now.append(el("span", { text: c.now }));
+    if (c.next && c.next.length) now.append(el("div", { class: "muted", text: "next " + hm(c.next[0].start) + " " + c.next[0].title }));
+    const tr = el("tr", { class: "ch" + (open.has(c.id) ? " open" : ""), title: "Click to show sources" },
+      el("td", { class: "num", text: c.number }),
+      el("td", {}, safeImg(c.logo)),
+      el("td", {}, el("div", { text: c.name }), srcList),
+      el("td", {},
+        el("span", { class: "chip " + (c.sources.length < 2 ? "warn" : ""), text: c.sources.length + (c.sources.length === 1 ? " source" : " sources") }),
+        downSrc ? el("span", { class: "chip bad", text: downSrc + " down" }) : null,
+        guideChip(c)),
+      now);
+    tr.addEventListener("click", () => {
+      if (open.has(c.id)) open.delete(c.id); else open.add(c.id);
+      tr.classList.toggle("open");
+    });
+    rows.push(tr);
+  }
+  box.append(table(["Number", "", "Channel", "Sources and guide", { text: "On now", class: "hide-sm" }], rows));
+}
+
+function renderWeb() {
+  const box = $("web"); clear(box);
+  $("web-count").textContent = data.web_channels.length ? String(data.web_channels.length) : "";
+  if (!data.web_channels.length) { box.append(el("div", { class: "empty", text: "No web channels configured." })); return; }
+  box.append(table(["Number", "", "Channel", "Type", "Status"], data.web_channels.map(w => el("tr", {},
+    el("td", { class: "num", text: w.number }),
+    el("td", {}, safeImg(w.logo)),
+    el("td", { text: w.name }),
+    el("td", {}, el("span", { class: "chip", text: w.type })),
+    el("td", {}, w.playing ? el("span", { class: "chip ok", text: "playing" }) : el("span", { class: "muted", text: "idle" }))))));
+}
+
+function render() {
+  if (!data) return;
+  renderMeta(); renderSubs(); renderSessions(); renderLineup(); renderWeb();
+}
+
+async function load() {
+  if (paused) return;
+  try {
+    const r = await fetch("status.json", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    data = await r.json();
+    $("updated").textContent = "updated " + new Date().toLocaleTimeString();
+    render();
+  } catch (e) {
+    $("updated").textContent = "could not load status (" + e.message + "), retrying";
+  }
+}
+
+$("q").addEventListener("input", renderLineup);
+$("f-guide").addEventListener("change", renderLineup);
+$("f-one").addEventListener("change", renderLineup);
+$("pause").addEventListener("click", () => {
+  paused = !paused;
+  $("pause").textContent = paused ? "Resume" : "Pause";
+  if (!paused) load();
+});
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>

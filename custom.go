@@ -452,12 +452,14 @@ func (c *customRelay) stream(w http.ResponseWriter, req *http.Request, ch Custom
 	tag := "custom " + ch.Number
 	cw, end := session(fmt.Sprintf("%s (%s)", tag, ch.Name), req.RemoteAddr, w)
 	defer end("client closed")
+	defer trackSession(cw, liveSession{Kind: "web", ID: ch.Number, Number: ch.Number, Name: ch.Name, Client: req.RemoteAddr})()
 	out, run := sessionOut(c.cfg.splice, cw, tag)
 	for ctx.Err() == nil {
 		urls, err := c.resolve(ctx, ch)
 		if err == nil {
 			start, sent := time.Now(), cw.sent()
 			log.Printf("%s: live", tag)
+			cw.setSource("live")
 			extra := run(strings.Join(urls, " "))
 			err = runLive(ctx, c.cfg.FFmpeg, tag, cw, out, append(extra, liveArgs(urls)...))
 			if ctx.Err() != nil {
@@ -471,8 +473,10 @@ func (c *customRelay) stream(w http.ResponseWriter, req *http.Request, ch Custom
 			}
 		}
 		slate := image
+		cw.setSource("offline image")
 		if vpnDown(ctx) {
 			slate = vpnDownImage()
+			cw.setSource("VPN down image")
 			log.Printf("%s: offline (%v) and the VPN is down, playing VPN image", tag, err)
 		} else {
 			log.Printf("%s: offline (%v), playing offline image", tag, err)

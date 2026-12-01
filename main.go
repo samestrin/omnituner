@@ -175,6 +175,7 @@ type Relay struct {
 	mtas        map[string]string // id -> major.minor (persisted)
 	logos       *logoFixer
 	showImages  *showImager // nil = off
+	lineupAt    time.Time   // last lineup refresh; guarded by chLock
 	textLogoURL string
 	epgCache
 }
@@ -183,6 +184,7 @@ type epgCache struct {
 	mu    sync.Mutex
 	bytes []byte
 	at    time.Time
+	guide guideSummary // for the status page
 }
 
 func loadConfig(path string) (*Relay, error) {
@@ -589,6 +591,7 @@ func (r *Relay) refreshM3U() error {
 	sig := lineupSignature(numbered)
 	changed := sig != r.lastLineup
 	r.lastLineup = sig
+	r.lineupAt = time.Now()
 	r.chLock.Unlock()
 	r.persistMTAMap()
 	if changed {
@@ -663,6 +666,17 @@ func (s *slots) give(name string) {
 	if s.open[name] > 0 {
 		s.open[name]--
 	}
+}
+
+// usage returns, per subscription, the connections in use and the limit.
+func (s *slots) usage() map[string][2]int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := map[string][2]int{}
+	for name, max := range s.max {
+		out[name] = [2]int{s.open[name], max}
+	}
+	return out
 }
 
 func (s *slots) inUse(name string) int {
@@ -797,6 +811,7 @@ func (r *Relay) streamChannel(w http.ResponseWriter, req *http.Request, id strin
 	cw, end := session(fmt.Sprintf("ch %s (%s %s)", id, ch.MTA, ch.Name), req.RemoteAddr, w)
 	reason := "client closed"
 	defer func() { end(reason) }()
+	defer trackSession(cw, liveSession{Kind: "iptv", ID: id, Number: ch.MTA, Name: ch.Name, Client: req.RemoteAddr})()
 	if *r.cfg.Remux {
 		if !r.streamRemux(cw, req, id) {
 			reason = "refused, all tuners in use"
@@ -811,6 +826,7 @@ func (r *Relay) streamChannel(w http.ResponseWriter, req *http.Request, id strin
 			continue // this subscription's connections are all in use
 		}
 		tried = true
+		cw.setSource(name)
 		ok := r.pipeStream(w, req, src.URL, name)
 		r.slots.give(name)
 		if ok {
@@ -859,6 +875,7 @@ func (r *Relay) streamRemux(w *countWriter, req *http.Request, id string) bool {
 			start()
 			began, sent := time.Now(), w.sent()
 			log.Printf("ch %s: playing from %s", id, name)
+			w.setSource(name)
 			extra := run(name + " " + src.URL)
 			err := runLive(ctx, r.cfg.FFmpeg, "ch "+id, w, out, append(extra, liveArgs([]string{src.URL})...))
 			r.slots.give(name)
@@ -882,8 +899,10 @@ func (r *Relay) streamRemux(w *countWriter, req *http.Request, id string) bool {
 			continue
 		}
 		image := r.cfg.OfflineImage
+		w.setSource("offline image")
 		if vpnDown(ctx) {
 			image = vpnDownImage()
+			w.setSource("VPN down image")
 			log.Printf("ch %s: no subscription works and the VPN is down, playing VPN image", id)
 		} else {
 			log.Printf("ch %s: no subscription works, playing offline image", id)
@@ -1008,9 +1027,11 @@ func (r *Relay) epg(w http.ResponseWriter, req *http.Request) {
 	rewritten = applyGuideMap(rewritten, guideTargets(r.cfg.GuideMap, r.guideNames()), r.cfg.Guides)
 	rewritten = r.showImages.add(rewritten, r.channelCategories())
 	rewritten = fillGuideGaps(rewritten, time.Now())
+	summary := summarizeGuide(rewritten, time.Now())
 	r.epgCache.mu.Lock()
 	r.epgCache.bytes = rewritten
 	r.epgCache.at = time.Now()
+	r.epgCache.guide = summary
 	r.epgCache.mu.Unlock()
 	w.Header().Set("Content-Type", "text/xml")
 	w.Write(rewritten)
@@ -1484,10 +1505,8 @@ func main() {
 			"epg_hash": fmt.Sprintf("%x", sha256.Sum256(r.epgCacheBytes()))[:12],
 		})
 	})
-	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/plain")
-		fmt.Fprintf(w, "omnituner: /discover.json /lineup.json /lineup_status.json /ch/<id> /epg.xml /channels /healthz\n")
-	})
+	mux.HandleFunc("/status.json", r.statusJSON)
+	mux.HandleFunc("/", statusPage)
 	srv := &http.Server{Addr: fmt.Sprintf(":%d", r.cfg.Port), Handler: mux}
 	log.Printf("listening on :%d", r.cfg.Port)
 	if err := srv.ListenAndServe(); err != nil {

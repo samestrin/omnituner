@@ -2,6 +2,12 @@
 
 All notable changes to omnituner are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Status page at `/` (data at `/status.json`): subscriptions with health and connections in use, what is playing now and from which feed, the lineup by number block with each channel's sources and the show on now, filters for channels with no guide or one source only, and the web channels. Read-only; no URLs or keys are shown.
+
 ## [0.1.0] - 2026-12-01
 
 First release.

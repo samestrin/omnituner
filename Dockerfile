@@ -4,7 +4,8 @@ WORKDIR /src
 COPY go.mod ./
 COPY *.go rules.default.json ./
 COPY assets ./assets
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/omnituner .
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/omnituner .
 
 # Run: ffmpeg for remuxing, yt-dlp (needs python3) for YouTube, Rumble and Kick.
 FROM alpine:3
