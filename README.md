@@ -1,6 +1,11 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/omnituner-logo-white.png">
+  <img src="docs/images/omnituner-logo-black.png" alt="omnituner logo" width="360">
+</picture>
+
 # omnituner
 
-A virtual HDHomeRun tuner for Plex that combines IPTV playlists, web live streams and an antenna guide into one curated, fault-tolerant channel lineup, for people who run their own Plex server.
+A virtual HDHomeRun tuner for Plex that merges any number of IPTV subscriptions and web live streams into one curated, numbered lineup with a full guide, and keeps each channel playing by switching to a backup source when a stream fails.
 
 [![CI](https://github.com/samestrin/omnituner/actions/workflows/ci.yml/badge.svg)](https://github.com/samestrin/omnituner/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/samestrin/omnituner)](https://github.com/samestrin/omnituner/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
