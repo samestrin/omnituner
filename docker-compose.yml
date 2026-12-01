@@ -1,0 +1,28 @@
+services:
+  omnituner:
+    build: .
+    container_name: omnituner
+    ports:
+      - "8480:8480" # IPTV tuner; Plex must reach this port
+      - "8481:8481" # web channel tuner (only if config.json has a "custom" block)
+    volumes:
+      - ./config.json:/config/config.json:ro # your config; holds account keys, keep it private
+      - ./data:/data # channel numbers and logo checks survive rebuilds
+    environment:
+      - PLEX_TOKEN=${PLEX_TOKEN:-} # for plex-sync / auto_sync; set it in .env
+      - TMDB_READ_TOKEN=${TMDB_READ_TOKEN:-} # optional: show images in the guide; set it in .env
+    restart: unless-stopped
+
+  # Optional VPN (docs/vpn.md): remove the "#" below, put your VPN provider
+  # settings in .env, and set "proxy": "http://gluetun:8888" in config.json.
+  # gluetun:
+  #   image: qmcgaw/gluetun
+  #   container_name: gluetun
+  #   cap_add:
+  #     - NET_ADMIN
+  #   devices:
+  #     - /dev/net/tun:/dev/net/tun
+  #   env_file: .env # VPN_SERVICE_PROVIDER, OPENVPN_USER, OPENVPN_PASSWORD, ...
+  #   environment:
+  #     - HTTPPROXY=on # the proxy omnituner uses, on port 8888
+  #   restart: unless-stopped

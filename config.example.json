@@ -1,0 +1,45 @@
+{
+  "subscriptions": [
+    {
+      "name": "main",
+      "m3u": "https://PROVIDER_ONE/playlist.m3u",
+      "max_streams": 2
+    },
+    {
+      "name": "backup",
+      "m3u": "https://PROVIDER_TWO/playlist.m3u",
+      "max_streams": 2,
+      "epg_url": "https://PROVIDER_TWO/guide.xml"
+    }
+  ],
+  "epg_url": "https://PROVIDER_ONE/guide.xml",
+  "port": 8480,
+  "exclude_categories": ["PPV / Events"],
+  "exclude_channels": ["\\(SPANISH\\)", "^OUT OF MARKET"],
+  "category_only": {
+    "Locals": ["YOUR CITY", "\\b(KABC|KNBC)\\b"]
+  },
+  "plex": {
+    "url": "https://PLEX_HOST:32400",
+    "insecure_tls": true,
+    "auto_sync": true
+  },
+  "custom": {
+    "port": 8481,
+    "tuner_count": 2,
+    "channels": [
+      {
+        "category": "News - International",
+        "name": "Example YouTube Channel",
+        "type": "youtube",
+        "url": "https://www.youtube.com/watch?v=VIDEOID"
+      },
+      {
+        "category": "Weather",
+        "name": "Example Direct Stream",
+        "type": "hls",
+        "url": "https://example.com/live/master.m3u8"
+      }
+    ]
+  }
+}

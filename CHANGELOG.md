@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to omnituner are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-01
+
+First release.
+
+### Added
+
+- HDHomeRun emulation (`/discover.json`, `/lineup.json`, `/lineup_status.json`) so Plex Live TV accepts `omnituner` as a tuner.
+- Any number of IPTV subscriptions (`subscriptions`), matched by stream id or network name across providers; each channel keeps an ordered list of backup sources, and a failing stream moves to the next one inside the same Plex session (`remux`, on by default). The older `a` / `b` keys still work.
+- A live stream that sends no video for 8 seconds is restarted (same source first, then the next), even when the source keeps its connection open, so the Plex client does not give up first. A newly started feed gets 20 seconds for its first video, and a run that sent no video counts as failed, so sources do not flip back and forth while a source is down.
+- Reconnects are seamless (`splice`, on by default): the feeds of one Plex session are joined into one MPEG-TS stream whose time only moves forward, seconds a source sends again after a reconnect are dropped, a new source or the offline image starts at a keyframe, and packet counters stay continuous. Before, a reconnect could show a loop, choppy video and an echo.
+- Per-subscription connection limits (`max_streams`); viewers are spread across subscriptions.
+- `omnituner plex-sync` saves the lineup in Plex; `plex.auto_sync` does it on start-up and on every lineup change.
+- XMLTV guide at `/epg.xml`, keyed by channel number, with `tvg-id`, name and cleaned-name matching. Per-subscription guides (`epg_url`) are merged after the main one.
+- Guide gaps are filled with one-hour blocks named after the channel, so Plex never ends a live session early for lack of a listed show.
+- `drop_titles`: guide shows titled "Channel No Longer Available" (or any title you list) are removed, so a working channel shows its name instead.
+- `guide_map` and `guides`: a channel can take its shows from another guide channel, such as the antenna guide of the same station or a public XMLTV guide.
+- Merging a local antenna guide (`extra_xmltv`).
+- Channel grouping into number blocks by type, with filters (`exclude_categories`, `exclude_channels`, `category_only`), repeat-feed merging, and country versions numbered next to their main channel. Rules ship in `rules.default.json` with neutral, general groups; your own groups go in `config.json`.
+- A second tuner for web channels (`youtube`, `rumble`, `kick`, `hls`) with an offline image while a stream is down.
+- Guide icons from public sources (`plex_logos`, `ota_logos`), dark logos shown on a white background (`dark_logo_url`), text logo tiles for channels with no logo (`text_logo_url`), logo overrides (`logo_overrides`), cleaner names in Plex (`display_strip`), and guide entries for channels the provider guide lacks.
+- Show images: with a TMDB key (`TMDB_READ_TOKEN` or `TMDB_API_KEY`), each show title is looked up once on TMDB and its image is added to the guide. Exact title matches only; news, sports and weather channels are skipped. Results are saved in `show-images.json`. `show_images: false` turns it off.
+- `proxy`: all internet traffic (playlists, guides, logos, `ffmpeg` streams, `yt-dlp`) can go through an HTTP proxy, such as a VPN client like gluetun. Plex traffic stays local. If the proxy is down, requests fail instead of going out directly. See `docs/vpn.md`.
+- "VPN down" image: with `proxy` set, when every source of a channel fails, a small check page (`proxy_check_url`) is fetched through the proxy. If it fails too, viewers see "VPN down" instead of "Channel offline", and the log says so.
+- Session logs: each Plex request for a channel logs its start (client address), which subscription or web stream played, how long each feed ran and how much it sent, and its end with the total and the reason. `ffmpeg` lines carry the channel, and a message repeated within 10 seconds is printed once with a count.
+- Stall logs: a pause of 10 seconds or more in a stream is logged once, naming the side that stopped ("Plex stopped reading" or "no data from the source"), and again when data flows.
+- The offline image is built into the binary; `offline_image` is optional.
+- Docker image with `ffmpeg` and `yt-dlp`, a non-root user, a read-only config mount and a data volume.
+- Release binaries for Linux and macOS (`amd64`, `arm64`) with a `checksums.txt` file.
+
+[0.1.0]: https://github.com/samestrin/omnituner/releases/tag/v0.1.0

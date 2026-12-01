@@ -1,0 +1,322 @@
+{
+  "_comment": "Default channel rules: neutral groups only. Add your own groups or sub-groups by copying \"categories\" into config.json and editing it. Groups are checked in order; the first keyword match wins, then the playlist group-title, else Entertainment.",
+  "categories": [
+    {
+      "name": "PPV / Events",
+      "start": 1900,
+      "end": 1999,
+      "keywords": [
+        "PPV",
+        "EVENT",
+        "EVENTS",
+        "UFC"
+      ],
+      "groups": [
+        "PPV Live Events"
+      ]
+    },
+    {
+      "name": "24/7 Shows",
+      "start": 2100,
+      "end": 2499,
+      "keywords": [
+        "24/7",
+        "24-7"
+      ],
+      "groups": [
+        "24/7 Streams"
+      ]
+    },
+    {
+      "name": "Weather",
+      "start": 2000,
+      "end": 2049,
+      "keywords": [
+        "WEATHER",
+        "WEATHERNATION",
+        "ACCUWEATHER"
+      ]
+    },
+    {
+      "name": "Sports",
+      "start": 400,
+      "end": 699,
+      "keywords": [
+        "ESPN",
+        "ESPN2",
+        "ESPNU",
+        "ESPNEWS",
+        "FS1",
+        "FS2",
+        "FOX SPORTS",
+        "SPORTS",
+        "SPORT",
+        "SPORTSNET",
+        "NFL",
+        "NBA",
+        "MLB",
+        "NHL",
+        "NCAA",
+        "GOLF",
+        "TENNIS",
+        "SEC",
+        "ACC",
+        "BIG TEN",
+        "BTN",
+        "CRICKET",
+        "WILLOW",
+        "SOCCER",
+        "BEIN",
+        "DAZN",
+        "TUDN",
+        "RED ZONE",
+        "REDZONE",
+        "NBCSN",
+        "OUTDOOR",
+        "BALLY",
+        "MSG",
+        "NESN",
+        "YES",
+        "PAC-12",
+        "PAC 12",
+        "OLYMPIC",
+        "WWE",
+        "BOXING",
+        "FIGHT NETWORK",
+        "REDBULL",
+        "RED BULL",
+        "POKER",
+        "WPT",
+        "WSOP"
+      ],
+      "groups": [
+        "US Sports"
+      ]
+    },
+    {
+      "name": "News - International",
+      "start": 290,
+      "end": 299,
+      "keywords": [
+        "BBC WORLD",
+        "BBC NEWS",
+        "SKY NEWS",
+        "AL JAZEERA",
+        "I24",
+        "CNN INTERNATIONAL",
+        "CNNI",
+        "RT",
+        "RT AMERICA",
+        "FRANCE 24",
+        "DW",
+        "NHK",
+        "EURONEWS"
+      ]
+    },
+    {
+      "name": "News - Business",
+      "start": 280,
+      "end": 289,
+      "keywords": [
+        "BLOOMBERG",
+        "CNBC",
+        "FOX BUSINESS",
+        "CHEDDAR",
+        "YAHOO FINANCE"
+      ]
+    },
+    {
+      "name": "News",
+      "start": 200,
+      "end": 279,
+      "keywords": [
+        "NEWS",
+        "NEWSNATION",
+        "C-SPAN",
+        "C SPAN",
+        "CSPAN",
+        "CBSN",
+        "MSNBC",
+        "MS NOW",
+        "CNN",
+        "HLN",
+        "FOX NEWS",
+        "NEWSMAX",
+        "ONE AMERICA",
+        "OAN"
+      ],
+      "groups": [
+        "US News"
+      ]
+    },
+    {
+      "name": "Anime",
+      "start": 1550,
+      "end": 1599,
+      "keywords": [
+        "ANIME",
+        "HIDIVE",
+        "CRUNCHYROLL",
+        "FUNIMATION",
+        "TOONAMI"
+      ]
+    },
+    {
+      "name": "Kids",
+      "start": 1500,
+      "end": 1549,
+      "keywords": [
+        "CARTOON",
+        "NICK",
+        "NICKELODEON",
+        "NICKTOONS",
+        "NICK JR",
+        "DISNEY",
+        "DISNEY JR",
+        "DISNEY XD",
+        "BOOMERANG",
+        "BABY",
+        "UNIVERSAL KIDS",
+        "PBS KIDS",
+        "TEENNICK"
+      ]
+    },
+    {
+      "name": "Movies",
+      "start": 1200,
+      "end": 1499,
+      "keywords": [
+        "HBO",
+        "CINEMAX",
+        "MAX",
+        "SHOWTIME",
+        "STARZ",
+        "ENCORE",
+        "EPIX",
+        "MGM",
+        "MOVIEPLEX",
+        "TCM",
+        "AMC",
+        "FLIX",
+        "SUNDANCE",
+        "IFC",
+        "HALLMARK MOVIES",
+        "LIFETIME MOVIES",
+        "LMN",
+        "MOVIES",
+        "MOVIE",
+        "FXM",
+        "THRILLER"
+      ],
+      "groups": [
+        "US Movies"
+      ]
+    },
+    {
+      "name": "Documentaries",
+      "start": 1600,
+      "end": 1699,
+      "keywords": [
+        "DISCOVERY",
+        "HISTORY",
+        "NAT GEO",
+        "NATIONAL GEOGRAPHIC",
+        "NATGEO",
+        "SMITHSONIAN",
+        "SCIENCE",
+        "ANIMAL PLANET",
+        "AHC",
+        "AMERICAN HEROES",
+        "DESTINATION AMERICA",
+        "VICE",
+        "MILITARY"
+      ],
+      "groups": [
+        "US Documentaries"
+      ]
+    },
+    {
+      "name": "Locals",
+      "start": 100,
+      "end": 199,
+      "keywords": [
+        "ABC",
+        "NBC",
+        "CBS",
+        "FOX",
+        "CW",
+        "PBS",
+        "MY",
+        "MYTV",
+        "MNT",
+        "TELEMUNDO",
+        "UNIVISION",
+        "ION",
+        "METV",
+        "ME TV"
+      ],
+      "groups": [
+        "US Locals & Regional",
+        "US Locals &amp; Regional"
+      ]
+    },
+    {
+      "name": "Tech",
+      "start": 1700,
+      "end": 1799,
+      "keywords": null
+    },
+    {
+      "name": "Music",
+      "start": 1800,
+      "end": 1899,
+      "keywords": [
+        "MTV",
+        "CMT",
+        "VH1",
+        "BET JAMS",
+        "BET SOUL",
+        "BET HER",
+        "STINGRAY",
+        "MC RADIO",
+        "REVOLT",
+        "MUSIC"
+      ],
+      "groups": [
+        "US Music"
+      ]
+    },
+    {
+      "name": "Entertainment",
+      "start": 700,
+      "end": 1199,
+      "keywords": null
+    }
+  ],
+  "same_network": {
+    "CARTOONANDADULTSWIM": "CARTOON",
+    "CBSNSPORTS": "CBSSPORTS",
+    "CHEDDARBIGNEWS": "CHEDDARNEWS",
+    "CHEDDARBUSINESS": "CHEDDARNEWS",
+    "CNNI": "CNNINTERNATIONAL",
+    "DISCOVERYID": "INVESTIGATIONDISCOVERY",
+    "DISCOVERYSCIENCE": "SCIENCE",
+    "DISCOVERYTURBO": "MOTORTREND",
+    "EPIX": "MGM",
+    "ESPNNEWS": "ESPNEWS",
+    "FXMOVIE": "FXM",
+    "FXMOVIES": "FXM",
+    "GSN": "GAMESHOW",
+    "ID": "INVESTIGATIONDISCOVERY",
+    "LIFETIMEMOVIE": "LIFETIMEMOVIES",
+    "LMN": "LIFETIMEMOVIES",
+    "MSNOW": "MSNBC",
+    "NBCGOLF": "GOLF",
+    "STARZENCOREWESTERN": "STARZENCOREWESTERNS",
+    "ME": "METV"
+  },
+  "display_strip": [
+    "^\\(PLUTO USA\\)\\s*",
+    "^\\(US\\)\\s*(\\([^)]*\\)\\s*)?"
+  ]
+}

@@ -1,0 +1,10 @@
+/omnituner
+mta-map.json
+channel-map.json
+relay*.log
+config*.json
+!config.example.json
+logo-check.json
+show-images.json
+/data/
+.env
