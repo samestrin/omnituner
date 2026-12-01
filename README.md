@@ -3,7 +3,7 @@
   <img src="docs/images/omnituner-logo-black.png" alt="omnituner logo" width="360">
 </picture>
 
-# omnituner
+---
 
 A virtual HDHomeRun tuner for Plex that merges any number of IPTV subscriptions and web live streams into one curated, numbered lineup with a full guide, and keeps each channel playing by switching to a backup source when a stream fails.
 
