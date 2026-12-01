@@ -129,7 +129,7 @@ Endpoints served by the tuner:
 | `GET /ch/<id>` | One IPTV channel as MPEG-TS, with failover between subscriptions. |
 | `GET /epg.xml` | The XMLTV guide, keyed by channel number, with icons. |
 | `GET /channels` | Debug: the lineup with groups, plus subscription health, as JSON. |
-| `GET /healthz` | Debug: subscription health as JSON. |
+| `GET /healthz` | Debug: subscription health, channel count and a guide checksum, as JSON. |
 | `GET /custom/<number>` | One web channel (second port, default `8481`). |
 
 The second port also serves its own `/discover.json`, `/lineup.json` and `/lineup_status.json`. Both tuners go into the same Plex DVR, so you see one guide. They stay separate devices because Plex counts streams per device: this way it never starts more IPTV streams than your subscriptions allow, even when web channel slots are free.
@@ -139,6 +139,47 @@ Example: check which subscription is healthy.
 ```bash
 curl -s localhost:8480/healthz
 ```
+
+```json
+{
+  "channels": 288,
+  "epg_hash": "97b5f6c92c45",
+  "health": {
+    "a": { "down": false, "fails": 0, "last_probe": "2026-12-01T13:18:51-08:00" },
+    "b": { "down": false, "fails": 0, "last_probe": "2026-12-01T13:18:51-08:00" }
+  }
+}
+```
+
+`down` turns `true` after `probe_count` failed checks in a row (default `3`); `fails` counts the failures in a row, and one good check sets it back to `0`. `epg_hash` changes when the guide changes.
+
+Example: see one channel and its sources.
+
+```bash
+curl -s localhost:8480/channels
+```
+
+`/channels` returns `{"channels": [...], "health": {...}}`; `health` is the same as in `/healthz`. One channel (trimmed):
+
+```json
+{
+  "id": "200163528",
+  "name": "US: ABC News Live",
+  "tvg_id": "abcnewslive.us",
+  "logo": "https://logo.m3uassets.com/abcnewslive.png",
+  "group": "US News",
+  "category": "News",
+  "mta": "206.1",
+  "sources": [
+    { "sub": "a", "id": "200163528" },
+    { "sub": "b", "id": "200163528" },
+    { "sub": "a", "id": "400124863" },
+    { "sub": "b", "id": "400124863" }
+  ]
+}
+```
+
+`mta` is the channel number in Plex. `sources` lists every feed of the channel in order of preference: the same stream on each subscription, then other feeds of the same network. When a viewer tunes in, feeds on a subscription that is `down` are tried last. Stream URLs are never shown, because they hold account keys.
 
 ## Configuration
 
