@@ -294,3 +294,33 @@ func TestDefaultRulesAreNeutral(t *testing.T) {
 		}
 	}
 }
+
+// A country channel with no main channel ("CA: ICI RDI") is numbered in a
+// second round; it must not get a number the first round already gave out.
+func TestRefreshNoDuplicateNumbers(t *testing.T) {
+	t.Chdir(t.TempDir()) // refreshM3U writes channel-map.json
+	m3u := "#EXTM3U\n" +
+		"#EXTINF:-1 tvg-id=\"\" group-title=\"Australia\",AU (9Now) 9Life\nhttps://h/x/1\n" +
+		"#EXTINF:-1 tvg-id=\"\" group-title=\"Canada\",CA: ICI RDI\nhttps://h/x/2\n"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(m3u)) }))
+	defer srv.Close()
+	cfg := Config{
+		Subscriptions: []Upstream{{Name: "a", M3U: srv.URL}},
+		Categories:    compileCategories([]Category{{Name: "Entertainment", Start: 700, End: 799}}),
+		Dedupe:        new(bool),
+	}
+	r := &Relay{cfg: cfg, chans: map[string]*Channel{}, mtas: map[string]string{}, health: newHealth()}
+	if err := r.refreshM3U(); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]string{}
+	for _, c := range r.chans {
+		if other, ok := seen[c.MTA]; ok {
+			t.Errorf("%s and %s both got %s", other, c.Name, c.MTA)
+		}
+		seen[c.MTA] = c.Name
+	}
+	if len(r.chans) != 2 {
+		t.Errorf("want 2 channels, got %v", seen)
+	}
+}

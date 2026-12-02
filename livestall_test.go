@@ -104,3 +104,58 @@ func TestRunLiveStallAfterStart(t *testing.T) {
 		t.Fatalf("took %s; the start grace was used after video began", d)
 	}
 }
+
+// A new feed through the splicer sends its stream tables (PAT/PMT) at once
+// but its first video later. The tables must not end the start grace:
+// that cut new feeds off after the short stall limit (2026-12-01, Newsmax).
+func TestRunLiveTablesDoNotEndStartGrace(t *testing.T) {
+	clip := tsClip(t, 10, 3)
+	var tables, rest []byte
+	for i := 0; i+tsPacket <= len(clip); i += tsPacket {
+		pid := int(clip[i+1]&0x1f)<<8 | int(clip[i+2])
+		if pid == 0 || pid == 0x1000 || pid == 0x11 {
+			tables = append(tables, clip[i:i+tsPacket]...)
+		} else {
+			rest = append(rest, clip[i:i+tsPacket]...)
+		}
+	}
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "tables.ts"), tables, 0644)
+	os.WriteFile(filepath.Join(dir, "rest.ts"), rest, 0644)
+	bin := scriptFFmpeg(t, "cat "+filepath.Join(dir, "tables.ts")+"; sleep 3; cat "+filepath.Join(dir, "rest.ts"))
+
+	fastStall(t) // liveStall 2 s
+	liveStart = 6 * time.Second
+	cw := &countWriter{ResponseWriter: httptest.NewRecorder(), since: time.Now()}
+	sp := newSplicer(cw, "t")
+	sp.newRun("a url")
+	if err := runLive(context.Background(), bin, "t", cw, sp, nil); err != nil {
+		t.Fatalf("new feed cut off before its first video: %v", err)
+	}
+	if cw.sent() <= int64(len(tables)) {
+		t.Fatalf("only %d bytes sent; the video never went out", cw.sent())
+	}
+}
+
+// HLS inputs pause between pieces by design; they get a longer limit.
+func TestStallLimitHLS(t *testing.T) {
+	cases := map[string]time.Duration{
+		"http://p/1234":                      liveStall,
+		"http://p/live/ch.ts":                liveStall,
+		"https://cdn/x/index.m3u8":           hlsStall,
+		"https://cdn/x/INDEX.M3U8?token=abc": hlsStall,
+		"https://cdn/x?file=a.m3u8":          liveStall, // only the path counts
+	}
+	for u, want := range cases {
+		if got := stallLimit(liveArgs([]string{u})); got != want {
+			t.Errorf("%s: %s, want %s", u, got, want)
+		}
+	}
+	// Split picture and sound: either input being HLS counts.
+	if got := stallLimit(liveArgs([]string{"http://v/a.mp4", "https://a/b.m3u8"})); got != hlsStall {
+		t.Errorf("split HLS: %s", got)
+	}
+	if liveStall >= hlsStall {
+		t.Errorf("hlsStall %s should be longer than liveStall %s", hlsStall, liveStall)
+	}
+}

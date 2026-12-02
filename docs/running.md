@@ -67,7 +67,7 @@ go build -o omnituner . && sudo install omnituner /opt/omnituner/omnituner && su
 | `playing from <subscription>`, `live` | The feed that plays. |
 | `<subscription> failed (...), trying next` | A source failed at once; the next one is tried. |
 | `stream ended after <time>, <size> (...), reconnecting` | A feed ended after running; it is opened again in the same session. |
-| `no video for 8s, reconnecting` | The source kept its connection open but sent no video for 8 seconds (20 seconds for a feed that has not sent its first video yet); the feed is restarted. A run that sent no video counts as failed, so the next source is tried. |
+| `no video for 4s, reconnecting` | The source kept its connection open but sent no video for 4 seconds (12 seconds for HLS sources such as web channels) (20 seconds for a feed that has not sent its first video yet); the feed is restarted. A run that sent no video counts as failed, so the next source is tried. |
 | `joined the same feed, dropped <n>s of repeated video` | After a reconnect, the source sent again what Plex already had; that part was dropped. |
 | `new feed, started at a keyframe` | The stream switched to another source or to the offline image; time continues where it was. |
 | `no data from the source for <time>` | A pause of 10 seconds or more; the source sent nothing. |

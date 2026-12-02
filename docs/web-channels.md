@@ -35,7 +35,7 @@ Give each channel exactly one of `category`, `number` or `next_to`.
 
 ## When a stream is down
 
-While a channel has no working stream, `omnituner` plays the offline image with silent audio for 20 seconds, then looks the stream up again, over and over. Plex keeps the channel open the whole time, and the picture comes back on its own. A stream that ends after running for at least 15 seconds is reconnected at once, and so is one that sends no video for 8 seconds. With `proxy` set and the VPN down, a "VPN down" image plays instead of the offline image (see [vpn.md](vpn.md)).
+While a channel has no working stream, `omnituner` plays the offline image with silent audio for 20 seconds, then looks the stream up again, over and over. Plex keeps the channel open the whole time, and the picture comes back on its own. A stream that ends after running for at least 15 seconds is reconnected at once, and so is one that sends no video for 4 seconds. With `proxy` set and the VPN down, a "VPN down" image plays instead of the offline image (see [vpn.md](vpn.md)).
 
 ## Guide
 

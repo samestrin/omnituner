@@ -13,6 +13,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os/exec"
 	"regexp"
 	"strconv"
@@ -61,7 +62,8 @@ var customTypes = map[string]bool{"youtube": true, "rumble": true, "kick": true,
 var (
 	slateRetry = 20 * time.Second // how long the offline image plays before the next try
 	shortRun   = 15 * time.Second // a live run shorter than this counts as a failure
-	liveStall  = 8 * time.Second  // no video out for this long: stop ffmpeg and reconnect
+	liveStall  = 4 * time.Second  // no video out for this long: stop ffmpeg and reconnect (some Plex apps give up after about 9 s)
+	hlsStall   = 12 * time.Second // the same for HLS inputs, which arrive in pieces of a few seconds with normal pauses between them
 	liveStart  = 20 * time.Second // a new feed may take this long to send its first video
 )
 
@@ -398,10 +400,35 @@ var errNoVideo = errors.New("no video sent")
 // and forth while a source is down. This catches a source that keeps the
 // connection open but sends nothing ffmpeg can pass on, which -rw_timeout
 // does not. A pause because Plex is not reading does not count.
+// stallLimit is how long a live feed may send no video. An HLS input (a
+// .m3u8 playlist) delivers its video in pieces of a few seconds, and ffmpeg
+// waits for each new piece, so a pause of several seconds is normal there.
+func stallLimit(args []string) time.Duration {
+	for i := 0; i+1 < len(args); i++ {
+		if args[i] == "-i" && isHLS(args[i+1]) {
+			return hlsStall
+		}
+	}
+	return liveStall
+}
+
+func isHLS(u string) bool {
+	if p, err := url.Parse(u); err == nil {
+		u = p.Path
+	}
+	return strings.HasSuffix(strings.ToLower(u), ".m3u8")
+}
+
 func runLive(ctx context.Context, bin, tag string, w *countWriter, out io.Writer, args []string) error {
 	rctx, cancel := context.WithCancel(ctx)
-	began, limit, grace, every := time.Now(), liveStall, liveStart, stallCheck
+	began, limit, grace, every := time.Now(), stallLimit(args), liveStart, stallCheck
 	sent0 := w.sent()
+	// A new feed has sent nothing until its first audio or video goes out.
+	// Stream tables (PAT/PMT) go out at once and do not count.
+	nothingYet := func() bool { return w.sent() == sent0 }
+	if sp, ok := out.(*splicer); ok {
+		nothingYet = func() bool { return !sp.videoOut.Load() }
+	}
 	stalled, watched := false, make(chan struct{})
 	go func() {
 		defer close(watched)
@@ -417,7 +444,7 @@ func runLive(ctx context.Context, bin, tag string, w *countWriter, out io.Writer
 					d = since // count only this run
 				}
 				max := limit
-				if w.sent() == sent0 {
+				if nothingYet() {
 					max = grace // nothing sent yet: the feed is still starting
 				}
 				if !writing && d >= max {

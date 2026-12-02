@@ -8,6 +8,15 @@ All notable changes to omnituner are documented in this file. The format follows
 
 - Status page at `/` (data at `/status.json`): subscriptions with health and connections in use, what is playing now and from which feed, the lineup by number block with each channel's sources and the show on now, filters for channels with no guide or one source only, and the web channels. Read-only; no URLs or keys are shown.
 
+### Changed
+
+- A live stream that sends no video is restarted after 4 seconds instead of 8 (12 seconds for HLS inputs such as web channels, which arrive in pieces with normal pauses between them). Some Plex apps give up after about 9 seconds without video, which left too little time for the new feed to start. The splicer makes a restart seamless, so restarting sooner costs little.
+
+### Fixed
+
+- Two channels could get the same number (for example 700.1): a country channel with no main channel ("CA: ICI RDI") was numbered in a second round that did not know the numbers the first round gave out. Plex then played one channel with the other's guide.
+- A new feed gets its full start time (20 seconds) until its first audio or video goes out. Before, the stream tables sent at the start counted, so a new feed could be cut off after 4 seconds and the channel switched sources for no reason.
+
 ## [0.1.0] - 2026-12-01
 
 First release.

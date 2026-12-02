@@ -581,7 +581,17 @@ func (r *Relay) refreshM3U() error {
 		}
 	}
 	placed, rest := placeVariants(variants, numbered, taken)
-	restNum, restFull := assignNumbers(rest, r.cfg.Categories, r.mtas, r.cfg.reserved)
+	// The second round must not reuse the majors the first round gave out.
+	usedMaj := map[int]bool{}
+	for maj := range r.cfg.reserved {
+		usedMaj[maj] = true
+	}
+	for _, c := range numbered {
+		if maj, err := strconv.Atoi(strings.SplitN(c.MTA, ".", 2)[0]); err == nil {
+			usedMaj[maj] = true
+		}
+	}
+	restNum, restFull := assignNumbers(rest, r.cfg.Categories, r.mtas, usedMaj)
 	full = append(full, restFull...)
 	numbered = append(append(numbered, placed...), restNum...)
 	r.chans = map[string]*Channel{}

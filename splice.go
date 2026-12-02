@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"sync/atomic"
 )
 
 const (
@@ -84,6 +85,8 @@ type splicer struct {
 	firstA   int64
 	dropped  int64 // ticks of repeated video dropped
 	logged   bool
+
+	videoOut atomic.Bool // this run has sent its first media (read by runLive's watchdog)
 }
 
 func newSplicer(w io.Writer, tag string) *splicer {
@@ -105,6 +108,7 @@ func (s *splicer) newRun(key string) {
 	s.firstV, s.firstA = unsetTS, unsetTS
 	s.dropped = 0
 	s.logged = false
+	s.videoOut.Store(false)
 }
 
 func (s *splicer) Write(p []byte) (int, error) {
@@ -336,6 +340,7 @@ func (s *splicer) newOffset(pid int, h pes) int64 {
 
 func (s *splicer) start(h pes, offset int64, how string) {
 	s.started, s.offset = true, offset
+	s.videoOut.Store(true)
 	s.prevKey, s.prevOff, s.prevValid = s.key, offset, true
 	if s.lastOut != unsetTS && !s.logged { // not for the first run of a session
 		msg := how
