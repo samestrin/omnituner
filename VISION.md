@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`omnituner` turns the live TV sources a person already has into one dependable channel lineup for their own media server. It is a virtual tuner: it accepts many inputs (IPTV playlists, public web live streams, an over-the-air guide), cleans and organizes them, keeps channels playing when a source fails, and presents the result to Plex as an ordinary network tuner with a proper guide.
+`omnituner` turns the live TV sources a person already has into one dependable channel lineup for their own media server. It is a virtual tuner: it accepts many inputs (IPTV playlists, public live web streams, an over-the-air guide), cleans and organizes them, keeps channels playing when a source fails, and presents the result to Plex as an ordinary network tuner with a proper guide.
 
 It exists because live TV on a home server is fragile and messy. Playlists change without notice, streams drop in the middle of a show, guides do not match channel names, and Plex accepts only tuners. `omnituner` absorbs that mess so the viewer sees a guide that reads like a cable lineup and channels that keep playing.
 

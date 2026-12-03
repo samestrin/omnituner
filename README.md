@@ -5,7 +5,7 @@
 
 ---
 
-A virtual HDHomeRun tuner for Plex that merges any number of IPTV subscriptions and web live streams into one curated, numbered lineup with a full guide, and keeps each channel playing by switching to a backup source when a stream fails.
+A virtual HDHomeRun tuner for Plex that merges any number of IPTV subscriptions and live web streams into one curated, numbered lineup with a full guide, and keeps each channel playing by switching to a backup source when a stream fails.
 
 [![CI](https://github.com/samestrin/omnituner/actions/workflows/ci.yml/badge.svg)](https://github.com/samestrin/omnituner/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/samestrin/omnituner)](https://github.com/samestrin/omnituner/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -30,7 +30,7 @@ Plex Live TV only accepts tuners. `omnituner` is a tuner that does not exist in 
 - **One outage should not take a channel down.** The same channel is often available from more than one subscription, provider or feed. `omnituner` serves each channel once and switches between its sources when one fails, inside the same Plex session, so Plex does not show an error. It spreads viewers across subscriptions and never opens more streams than each allows.
 - **Plex Live TV only accepts tuners.** `omnituner` answers like an HDHomeRun network tuner, so Plex adds it like any other tuner, with an XMLTV guide, and `plex-sync` keeps Plex's channel list up to date.
 - **IPTV playlists are messy.** It drops repeat feeds, removes what you do not want, and numbers channels in blocks by type, so related channels sit together.
-- **Good channels live outside your playlist.** Web live streams and free `.m3u8` channels get numbers inside the same groups as your IPTV channels, with an offline screen when a stream is down.
+- **Good channels live outside your playlist.** Live web streams and free `.m3u8` channels get numbers inside the same groups as your IPTV channels, with an offline screen when a stream is down.
 - **Not everyone in the room speaks the language on screen.** A foreign-language channel can get live captions in your language, so two people can watch the same news together, each in their own language.
 
 ## Install
