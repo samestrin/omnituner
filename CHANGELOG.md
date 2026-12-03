@@ -4,6 +4,10 @@ All notable changes to omnituner are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Translation: a listed channel now gets the captions itself, with its own sound, instead of a separate copy, since people watch the captioned channel together. Set `"copy": true` on a channel for the old behavior (a translated copy on the next minor number, with the original left as it is).
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

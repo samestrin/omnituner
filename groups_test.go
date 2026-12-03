@@ -336,7 +336,7 @@ func TestRefreshAddsTranslatedChannel(t *testing.T) {
 		Subscriptions: []Upstream{{Name: "a", M3U: srv.URL}},
 		Categories:    compileCategories([]Category{{Name: "Entertainment", Start: 700, End: 799}}),
 		Dedupe:        new(bool),
-		Translate:     &TranslateConfig{To: "en", Channels: []TranslateChannel{{"CA: ICI RDI", "fr"}}},
+		Translate:     &TranslateConfig{To: "en", Channels: []TranslateChannel{{"CA: ICI RDI", "fr", true}}},
 	}
 	r := &Relay{cfg: cfg, chans: map[string]*Channel{}, mtas: map[string]string{}, health: newHealth()}
 	if err := r.refreshM3U(); err != nil {

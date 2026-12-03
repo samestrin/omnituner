@@ -17,7 +17,7 @@ import (
 )
 
 func TestTranslateConfigCheck(t *testing.T) {
-	ok := TranslateConfig{STTURL: "http://stt:8082/v1/", LLMURL: "http://llm:4000", LLMModel: "m", Channels: []TranslateChannel{{"CA: ICI RDI", "fr"}}}
+	ok := TranslateConfig{STTURL: "http://stt:8082/v1/", LLMURL: "http://llm:4000", LLMModel: "m", Channels: []TranslateChannel{{Channel: "CA: ICI RDI", From: "fr"}}}
 	if err := ok.check(); err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestTranslatedCopies(t *testing.T) {
 		{ID: "4", Name: "CA: ICI RDI", MTA: "706.1", TvgID: "RDI", Sources: []Source{{Sub: "b", ID: "4"}}},
 	}
 	taken := map[string]bool{"700.1": true, "706.1": true, "706.2": true} // 706.2: a web channel
-	tc := &TranslateConfig{To: "en", Channels: []TranslateChannel{{"CA: ICI RDI", "fr"}, {"Nope", "es"}}}
+	tc := &TranslateConfig{To: "en", Channels: []TranslateChannel{{"CA: ICI RDI", "fr", true}, {"Nope", "es", true}}}
 	got := translatedCopies(numbered, tc, taken)
 	if len(got) != 1 {
 		t.Fatalf("got %d copies", len(got))
@@ -52,6 +52,27 @@ func TestTranslatedCopies(t *testing.T) {
 	}
 	if !taken["706.3"] {
 		t.Error("the copy's number is not marked taken")
+	}
+}
+
+// Without "copy", the listed channel itself is translated: no new number.
+func TestTranslateInPlace(t *testing.T) {
+	numbered := []Channel{
+		{ID: "4", Name: "CA: ICI RDI", MTA: "295.1", TvgID: "RDI"},
+		{ID: "5", Name: "CA LCN (FL)", MTA: "290.1"},
+	}
+	taken := map[string]bool{"295.1": true, "290.1": true}
+	tc := &TranslateConfig{To: "en", Channels: []TranslateChannel{{Channel: "CA: ICI RDI", From: "fr"}, {Channel: "CA LCN (FL)", From: "fr", Copy: true}}}
+	got := translatedCopies(numbered, tc, taken)
+	if len(got) != 1 || got[0].ID != "5-en" || got[0].MTA != "290.2" {
+		t.Fatalf("copies = %+v, want only LCN's", got)
+	}
+	rdi := numbered[0]
+	if rdi.From != "fr" || rdi.TrOf != "" || rdi.MTA != "295.1" || rdi.Name != "CA: ICI RDI" || rdi.TvgID != "RDI" {
+		t.Errorf("in place: %+v", rdi)
+	}
+	if numbered[1].From != "" {
+		t.Errorf("the copied channel itself is translated too: %+v", numbered[1])
 	}
 }
 
@@ -195,7 +216,7 @@ func fakeServers(t *testing.T) (stt, llm string, calls func() (int, int)) {
 // got, and how long until its first bytes.
 func runTranslator(t *testing.T, clip []byte, stt, llm string) ([]byte, time.Duration) {
 	t.Helper()
-	cfg := &TranslateConfig{STTURL: stt, LLMURL: llm, LLMModel: "m", Channels: []TranslateChannel{{"X", "fr"}}}
+	cfg := &TranslateConfig{STTURL: stt, LLMURL: llm, LLMModel: "m", Channels: []TranslateChannel{{Channel: "X", From: "fr"}}}
 	if err := cfg.check(); err != nil {
 		t.Fatal(err)
 	}
@@ -380,7 +401,7 @@ func TestTranslateRetriesBadReply(t *testing.T) {
 		w.Write(reply)
 	}))
 	defer srv.Close()
-	cfg := &TranslateConfig{STTURL: srv.URL, LLMURL: srv.URL, LLMModel: "m", Channels: []TranslateChannel{{"X", "fr"}}}
+	cfg := &TranslateConfig{STTURL: srv.URL, LLMURL: srv.URL, LLMModel: "m", Channels: []TranslateChannel{{Channel: "X", From: "fr"}}}
 	if err := cfg.check(); err != nil {
 		t.Fatal(err)
 	}
@@ -439,7 +460,7 @@ func withoutStartCaption(srt string) string {
 // When the feed starts, the start picture's caption is erased on the first
 // picture, even when no translation is due yet.
 func TestStartCaptionClearedWhenFeedStarts(t *testing.T) {
-	cfg := &TranslateConfig{STTURL: "http://x", LLMURL: "http://x", LLMModel: "m", Channels: []TranslateChannel{{"X", "fr"}}}
+	cfg := &TranslateConfig{STTURL: "http://x", LLMURL: "http://x", LLMModel: "m", Channels: []TranslateChannel{{Channel: "X", From: "fr"}}}
 	if err := cfg.check(); err != nil {
 		t.Fatal(err)
 	}
@@ -458,7 +479,7 @@ func TestStartCaptionClearedWhenFeedStarts(t *testing.T) {
 // segments). A pause like that must not bring back the start picture.
 func TestTranslatorBurstsKeepTheFeed(t *testing.T) {
 	clip := tsClip(t, 10, 12)
-	cfg := &TranslateConfig{STTURL: "http://127.0.0.1:1", LLMURL: "http://127.0.0.1:1", LLMModel: "m", Channels: []TranslateChannel{{"X", "fr"}}}
+	cfg := &TranslateConfig{STTURL: "http://127.0.0.1:1", LLMURL: "http://127.0.0.1:1", LLMModel: "m", Channels: []TranslateChannel{{Channel: "X", From: "fr"}}}
 	if err := cfg.check(); err != nil {
 		t.Fatal(err)
 	}

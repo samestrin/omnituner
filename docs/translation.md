@@ -1,6 +1,8 @@
 # Translated captions
 
-`omnituner` can add a translated copy of a channel to the lineup. The copy plays the same feed a few seconds behind live, with captions in your language. For example, the French news channel "CA: ICI RDI" on 706.1 gets "CA: ICI RDI (English)" on 706.2. The original channel stays as it is, so you can switch between them.
+`omnituner` can add live captions in your language to a foreign-language channel. The channel plays a few seconds behind live, with its own sound and the translated captions, so people who speak either language can watch it together. For example, the French news channel "CA: ICI RDI" keeps its number and gets English captions.
+
+If you want the original to stay live as well, set `"copy": true` on the channel: it then gets a translated copy on the next minor number (for example "CA: ICI RDI (English)" on 706.2 next to 706.1), and the original stays as it is.
 
 `omnituner` does no speech recognition or translation itself. It uses two servers you run or choose, both with OpenAI-style APIs:
 
@@ -43,15 +45,15 @@ Add a `translate` block to `config.json`:
 | `llm_url` | none (required) | Base URL of the chat LLM server. |
 | `llm_model` | none (required) | Model name sent to it. |
 | `to` | `en` | The language of the captions. |
-| `delay` | `15s` | How far behind live the copy plays, from `8s` to `1m`. It must cover about 6 seconds of sound plus the time both servers need. |
-| `channels` | none | Each item: `channel` (the channel name as in the lineup or the status page) and `from` (the language it speaks, a Whisper code such as `fr`, `es`, `it`). |
+| `delay` | `15s` | How far behind live a translated channel plays, from `8s` to `1m`. It must cover about 6 seconds of sound plus the time both servers need. |
+| `channels` | none | Each item: `channel` (the channel name as in the lineup or the status page) and `from` (the language it speaks, a Whisper code such as `fr`, `es`, `it`), and optionally `copy` (`true`: add a translated copy and leave the channel as it is; default `false`: translate the channel itself). |
 | `OMNITUNER_STT_KEY`, `OMNITUNER_LLM_KEY` (environment) | none | Bearer keys, if the servers need them. |
 
-Restart `omnituner`. The copy appears on the same main number with the next free minor number, with the original channel's guide. With `plex.auto_sync` on, Plex gets it by itself; otherwise run `plex-sync`.
+Restart `omnituner`. The channel now plays with captions. A copy (`"copy": true`) appears on the same main number with the next free minor number, with the original channel's guide. With `plex.auto_sync` on, Plex gets it by itself; otherwise run `plex-sync`.
 
 The speech and LLM servers are always called directly, never through `proxy`: they are expected on your own network, and the sound of what you watch should not leave it. If you point them at a cloud service, the sound and text go there.
 
-If the channel has captions of its own (many news channels have them in the original language), the translated copy removes them, so they do not mix with the translation. The original channel keeps them.
+If the channel has captions of its own (many news channels have them in the original language), the translated channel loses them, so they do not mix with the translation. With `"copy": true`, the original channel keeps them.
 
 ## Limits
 
@@ -65,7 +67,7 @@ If the channel has captions of its own (many news channels have them in the orig
 
 | Log line | Meaning |
 |---|---|
-| `ch 4-en (706.2 CA: ICI RDI (English)): session start` | A viewer opened the translated copy. |
+| `ch 4 (706.1 CA: ICI RDI): session start` | A viewer opened a translated channel (a copy has `-en` after its id). |
 | `ch 4-en (translated): new feed, started at a keyframe` | The start picture ended and the delayed feed began. |
 | `translation: 14 lines translated, 0 parts failed in the last minute` | Once a minute while a translated channel plays. |
 | `translation: speech-to-text failed: server not reachable` | The speech server is down or `stt_url` is wrong. |

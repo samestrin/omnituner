@@ -45,7 +45,7 @@ func TestVideoFormatFromStream(t *testing.T) {
 		{"720x480", "60000/1001", "720x480@60000/1001"},
 	} {
 		clip := sizedClip(t, c.size, c.rate, 2)
-		cfg := &TranslateConfig{STTURL: "http://x", LLMURL: "http://x", LLMModel: "m", Channels: []TranslateChannel{{"X", "fr"}}}
+		cfg := &TranslateConfig{STTURL: "http://x", LLMURL: "http://x", LLMModel: "m", Channels: []TranslateChannel{{Channel: "X", From: "fr"}}}
 		if err := cfg.check(); err != nil {
 			t.Fatal(err)
 		}

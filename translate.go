@@ -51,10 +51,13 @@ type TranslateConfig struct {
 	sttKey, llmKey string
 }
 
-// TranslateChannel names a lineup channel and the language it speaks.
+// TranslateChannel names a lineup channel and the language it speaks. The
+// channel itself gets the captions, unless Copy asks for a separate
+// translated copy on the next minor number (the original stays live).
 type TranslateChannel struct {
 	Channel string `json:"channel"`
 	From    string `json:"from"`
+	Copy    bool   `json:"copy,omitempty"`
 }
 
 const (
@@ -115,9 +118,10 @@ func langName(code string) string {
 	return code
 }
 
-// translatedCopies returns a copy of each channel named in tc, numbered on
-// the same major with the first free minor (706.1 -> 706.2), and marks
-// numbers it uses in taken.
+// translatedCopies sets up translation for each channel named in tc. A
+// channel translated in place (the default) is marked in numbered. With
+// "copy", it returns a copy numbered on the same major with the first free
+// minor (706.1 -> 706.2), and marks numbers it uses in taken.
 func translatedCopies(numbered []Channel, tc *TranslateConfig, taken map[string]bool) []Channel {
 	var out []Channel
 	for _, want := range tc.Channels {
@@ -131,6 +135,10 @@ func translatedCopies(numbered []Channel, tc *TranslateConfig, taken map[string]
 		}
 		if main == nil {
 			log.Printf("translate: no channel %q in the lineup (skipped)", want.Channel)
+			continue
+		}
+		if !want.Copy {
+			main.From = want.From
 			continue
 		}
 		major := strings.SplitN(main.MTA, ".", 2)[0]
