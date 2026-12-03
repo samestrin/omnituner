@@ -110,19 +110,16 @@ func TestPacketize(t *testing.T) {
 	}
 }
 
-// Pictures come in decode order (B-frames). The load part of a caption must
-// be on a picture shown well before the picture with its show part.
-func TestPairsForOrder(t *testing.T) {
-	tr := &translator{lastShow: unsetTS, shownEnd: unsetTS}
-	tr.addCues(90000, 4*90000, "Hello there, this is the news tonight")
-	tr.addCues(5*90000, 6*90000, "Second line")
-	type ev struct {
-		pts  int64
-		kind string
-	}
-	var evs []ev
-	// decode order: I0 P3 B1 B2 P6 B4 B5 ... (3600 ticks per frame, 25 fps)
-	for g := int64(0); g < 60; g++ {
+type ccEvent struct {
+	pts  int64
+	kind string
+}
+
+// captionEvents feeds 100 groups of pictures (12 s at 25 fps) to pairsFor in decode
+// order (I0 P3 B1 B2 P6 B4 B5 ...) and returns what each caption write did.
+func captionEvents(tr *translator) []ccEvent {
+	var evs []ccEvent
+	for g := int64(0); g < 100; g++ {
 		for _, k := range []int64{0, 3, 1, 2} {
 			pts := (g*3 + k) * 3600
 			if k == 0 && g > 0 {
@@ -139,23 +136,74 @@ func TestPairsForOrder(t *testing.T) {
 			case "942c":
 				kind = "clear"
 			}
-			evs = append(evs, ev{pts, kind})
+			evs = append(evs, ccEvent{pts, kind})
 		}
 	}
+	return evs
+}
+
+func eventKinds(evs []ccEvent) string {
 	var kinds []string
-	for i, e := range evs {
+	for _, e := range evs {
 		kinds = append(kinds, e.kind)
+	}
+	return strings.Join(kinds, " ")
+}
+
+// Pictures come in decode order (B-frames). The load part of a caption must
+// be on a picture shown well before the picture with its show part.
+func TestPairsForOrder(t *testing.T) {
+	tr := &translator{lastShow: unsetTS, shownEnd: unsetTS}
+	tr.addCues(90000, 4*90000, "Hello there, this is the news tonight")
+	tr.addCues(7*90000, 8*90000, "Second line")
+	evs := captionEvents(tr)
+	for i, e := range evs {
 		if i > 0 && e.pts-evs[i-1].pts <= reorderMargin {
 			t.Errorf("%s at %d is too close to %s at %d", e.kind, e.pts, evs[i-1].kind, evs[i-1].pts)
 		}
 	}
-	// The first caption ends at 4 s and the next starts at 5 s: the screen
-	// is cleared in the gap.
-	if got := strings.Join(kinds, " "); got != "load show load clear show clear" {
+	// The first caption ends at 4 s and the next starts at 7 s, more than
+	// captionHold later: the screen is cleared in the gap.
+	if got := eventKinds(evs); got != "load show load clear show clear" {
 		t.Fatalf("events = %s", got)
 	}
-	if evs[1].pts < 90000 || evs[3].pts < 4*90000 || evs[4].pts < 5*90000 {
+	if evs[1].pts < 90000 || evs[3].pts < 4*90000 || evs[4].pts < 7*90000 {
 		t.Errorf("a caption shows before its time: %v", evs)
+	}
+}
+
+// Whisper often ends a line a little early. When the next caption starts
+// soon after, the first one stays up until it, so the screen does not go
+// blank while the person keeps talking.
+func TestCaptionHeldUntilNextClose(t *testing.T) {
+	tr := &translator{lastShow: unsetTS, shownEnd: unsetTS}
+	tr.addCues(90000, 3*90000, "Hello there, this is the news")
+	tr.addCues(4*90000+45000, 6*90000, "Second line")
+	evs := captionEvents(tr)
+	if got := eventKinds(evs); got != "load show load show clear" {
+		t.Fatalf("events = %s, want no clear between the two captions", got)
+	}
+}
+
+// A short caption with many words stays up for its reading time (17
+// characters per second, as in video-subtitles), not just the time Whisper
+// gave the line.
+func TestCaptionReadingTime(t *testing.T) {
+	tr := &translator{lastShow: unsetTS, shownEnd: unsetTS}
+	text := "I did not do it, I promise you, and that is the truth" // 53 characters
+	tr.addCues(90000, 90000+45000, text)
+	if len(tr.cues) != 1 {
+		t.Fatalf("%d cues, want 1", len(tr.cues))
+	}
+	want := int64(90000 + len(text)*90000/readingRate)
+	if got := tr.cues[0].end; got != want {
+		t.Errorf("end = %d, want %d (reading time)", got, want)
+	}
+	// A short word keeps the 1.5 s minimum.
+	tr2 := &translator{lastShow: unsetTS, shownEnd: unsetTS}
+	tr2.addCues(90000, 90000+9000, "Yes")
+	if got := tr2.cues[0].end; got != 90000+minCaption {
+		t.Errorf("short end = %d, want %d", got, 90000+minCaption)
 	}
 }
 

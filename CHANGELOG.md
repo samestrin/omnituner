@@ -7,6 +7,7 @@ All notable changes to omnituner are documented in this file. The format follows
 ### Changed
 
 - Translation: a listed channel now gets the captions itself, with its own sound, instead of a separate copy, since people watch the captioned channel together. Set `"copy": true` on a channel for the old behavior (a translated copy on the next minor number, with the original left as it is).
+- Translation: a caption stays up until the next one when the next starts within 2 seconds, so the screen does not go blank between lines while someone keeps talking. A caption also stays up long enough to read (17 characters per second, the same rate video-subtitles uses).
 
 ## [0.2.0] - 2026-12-02
 

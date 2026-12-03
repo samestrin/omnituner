@@ -68,6 +68,8 @@ const (
 	reorderMargin         = 36000                    // 0.4 s in 90 kHz ticks: more than any B-frame reordering
 	maxDelayBytes         = 96 << 20                 // delay buffer limit per session
 	minCaption            = 135000                   // 1.5 s: shortest time a caption shows
+	readingRate           = 17                       // characters per second a viewer reads (same as video-subtitles)
+	captionHold           = 180000                   // 2 s: a caption stays up until the next one if it starts this soon
 )
 
 // check fills defaults and reports a config error.
@@ -664,7 +666,7 @@ func (t *translator) pairsFor(pts int64) [][2]byte {
 		t.cues = t.cues[1:]
 	}
 	if t.shownEnd != unsetTS && ptsDiff(pts, t.shownEnd) >= 0 && ptsDiff(pts, t.lastShow) > reorderMargin {
-		if len(t.cues) == 0 || ptsDiff(t.cues[0].start, pts) > 45000 {
+		if len(t.cues) == 0 || ptsDiff(t.cues[0].start, t.shownEnd) > captionHold {
 			t.shownEnd = unsetTS
 			return ccClear()
 		}
@@ -712,8 +714,8 @@ func (t *translator) addCues(start, end int64, text string) {
 		if i < len(parts)-1 {
 			stop = ptsAdd(at, span*int64(len(strings.Join(p, " ")))/int64(total))
 		}
-		if ptsDiff(stop, at) < minCaption {
-			stop = ptsAdd(at, minCaption)
+		if read := max(minCaption, int64(len(strings.Join(p, " "))*90000/readingRate)); ptsDiff(stop, at) < read {
+			stop = ptsAdd(at, read)
 		}
 		if n := len(t.cues); n > 0 && ptsDiff(at, t.cues[n-1].start) <= 0 {
 			continue // out of order
