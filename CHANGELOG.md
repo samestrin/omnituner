@@ -4,6 +4,8 @@ All notable changes to omnituner are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 
 - Status page at `/` (data at `/status.json`): subscriptions with health and connections in use, what is playing now and from which feed, the lineup by number block with each channel's sources and the show on now, filters for channels with no guide or one source only, and the web channels. Read-only; no URLs or keys are shown.
@@ -48,4 +50,6 @@ First release.
 - Docker image with `ffmpeg` and `yt-dlp`, a non-root user, a read-only config mount and a data volume.
 - Release binaries for Linux and macOS (`amd64`, `arm64`) with a `checksums.txt` file.
 
+[Unreleased]: https://github.com/samestrin/omnituner/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/samestrin/omnituner/releases/tag/v0.2.0
 [0.1.0]: https://github.com/samestrin/omnituner/releases/tag/v0.1.0

@@ -17,17 +17,21 @@ Plex Live TV only accepts tuners. `omnituner` is a tuner that does not exist in 
 | **Fault tolerance** | Every channel keeps a list of sources: the same channel from other subscriptions, other providers and other feeds of the same network. A failing stream, or one that sends no video for 4 seconds, switches to the next source inside the same Plex session; an offline screen plays while nothing works (a "VPN down" screen when the VPN is the cause); per-subscription connection limits and health checks decide what to try first. |
 | **Curation** | Number blocks by type (Locals, News, Sports, Movies and more), extendable with your own groups and sub-groups; repeat feeds merged, including renamed networks; filters and per-group allow-lists; country versions next to the main channel; second sources as `.2`; numbers that stay stable. |
 | **Guide and look** | One XMLTV guide for everything; matching across messy channel names; logos from several public sources; dark logos placed on white; text tiles for channels with no logo; show images from TMDB; tags removed from names. |
-| **Translation** | Optional: a copy of a foreign-language channel with live translated captions, a few seconds behind live, using your own Whisper and LLM servers. |
+| **Translation** | Optional: watch a foreign-language channel together, each in your own language. The original stays on its number with its own sound; a copy next to it plays a few seconds behind live with captions in your language, made by your own Whisper and LLM servers. |
 | **Privacy** | Optional: all internet traffic through an HTTP proxy, such as a VPN client (gluetun), with any VPN provider. Plex traffic stays local, and nothing goes out directly when the VPN is down. |
 | **Delivery** | `plex-sync` saves the lineup in Plex for you, or keeps it in sync on its own. One Plex DVR with one guide for everything. Behind it, one program presents two HDHomeRun tuner devices (IPTV, and web channels), so Plex respects each source's own stream limit. Docker image with `ffmpeg` and `yt-dlp`. |
 
+![A French news channel with live English captions](docs/images/translation-captions.jpg)
+
+*A French news channel (LCN) on its translated copy, with the English captions omnituner added. The frame comes from the channel's stream, with its captions drawn by ffmpeg.*
+
 ## Why
 
-- **One outage should not take a channel down.** The same channel is often available from more than one subscription, provider or feed. `omnituner` serves each channel once and switches between its sources when one fails, inside the same Plex session, so Plex does not show an error.
+- **One outage should not take a channel down.** The same channel is often available from more than one subscription, provider or feed. `omnituner` serves each channel once and switches between its sources when one fails, inside the same Plex session, so Plex does not show an error. It spreads viewers across subscriptions and never opens more streams than each allows.
 - **Plex Live TV only accepts tuners.** `omnituner` answers like an HDHomeRun network tuner, so Plex adds it like any other tuner, with an XMLTV guide, and `plex-sync` keeps Plex's channel list up to date.
 - **IPTV playlists are messy.** It drops repeat feeds, removes what you do not want, and numbers channels in blocks by type, so related channels sit together.
 - **Good channels live outside your playlist.** Web live streams and free `.m3u8` channels get numbers inside the same groups as your IPTV channels, with an offline screen when a stream is down.
-- **Connection limits are real.** Each subscription allows a fixed number of streams. `omnituner` spreads viewers across subscriptions and never opens more than each allows.
+- **Not everyone in the room speaks the language on screen.** A foreign-language channel can get a copy with live captions in your language, so two people can watch the same news together, each in their own language.
 
 ## Install
 
