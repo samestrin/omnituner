@@ -25,6 +25,8 @@ Plex Live TV only accepts tuners. `omnituner` is a tuner that does not exist in 
 
 *LCN, a French-language news channel from Quebec, in Plex with the live English captions omnituner added.*
 
+How the live captions work: [Live translated captions for Plex with Whisper and a local LLM](https://dev.to/samestrin/live-translated-captions-for-plex-with-whisper-and-a-local-llm-42ji) (DEV).
+
 ## Why
 
 - **One outage should not take a channel down.** The same channel is often available from more than one subscription, provider or feed. `omnituner` serves each channel once and switches between its sources when one fails, inside the same Plex session, so Plex does not show an error. It spreads viewers across subscriptions and never opens more streams than each allows.
