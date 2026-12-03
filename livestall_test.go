@@ -159,3 +159,18 @@ func TestStallLimitHLS(t *testing.T) {
 		t.Errorf("hlsStall %s should be longer than liveStall %s", hlsStall, liveStall)
 	}
 }
+
+// A translated channel feeds a delay buffer, not Plex: a pause of a few
+// seconds is hidden there, and a reconnect would cost more than it saves.
+// It gets the longer HLS limit.
+func TestRunLiveTranslatedGetsLongerLimit(t *testing.T) {
+	fastStall(t)
+	old := hlsStall
+	hlsStall = 6 * time.Second
+	t.Cleanup(func() { hlsStall = old })
+	bin := scriptFFmpeg(t, "printf v; sleep 3; printf v")
+	cw := &countWriter{ResponseWriter: &trShim{client: httptest.NewRecorder(), direct: true}, since: time.Now()}
+	if err := runLive(context.Background(), bin, "t", cw, cw, nil); err != nil {
+		t.Fatalf("a 3 s pause on a translated channel caused a reconnect: %v", err)
+	}
+}

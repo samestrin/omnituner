@@ -24,6 +24,15 @@
     "insecure_tls": true,
     "auto_sync": true
   },
+  "translate": {
+    "stt_url": "http://WHISPER_HOST:8000",
+    "stt_model": "Systran/faster-whisper-small",
+    "llm_url": "http://LLM_HOST:4000",
+    "llm_model": "your-model-name",
+    "channels": [
+      {"channel": "CA: ICI RDI", "from": "fr"}
+    ]
+  },
   "custom": {
     "port": 8481,
     "tuner_count": 2,

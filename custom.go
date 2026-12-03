@@ -343,16 +343,27 @@ func liveArgs(urls []string) []string {
 	return append(args, "-sn", "-dn", "-c", "copy", "-f", "mpegts", "pipe:1")
 }
 
-// slateArgs plays a still image with silent audio, encoded to match a typical
-// live stream (1080p H.264 + AAC) so Plex can switch between them.
+// slateArgs plays an image with a turning loader ring and silent audio,
+// encoded to match a typical live stream (1080p H.264 + AAC) so Plex can
+// switch between them. The ring sits in the space the built-in images keep
+// free below their text.
 func slateArgs(image string, d time.Duration) []string {
+	return slateArgsFor(image, d, defaultFormat)
+}
+
+// slateArgsFor is slateArgs in a given picture size and frame rate. The
+// picture is laid out at 1920x1080, then scaled.
+func slateArgsFor(image string, d time.Duration, f videoFormat) []string {
 	return []string{"-hide_banner", "-loglevel", "error",
-		"-re", "-loop", "1", "-framerate", "30", "-i", image,
+		"-re", "-loop", "1", "-framerate", f.rate, "-i", image,
+		"-re", "-loop", "1", "-framerate", f.rate, "-i", spinnerImage(),
 		"-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
 		"-t", fmt.Sprintf("%.0f", d.Seconds()),
-		"-map", "0:v", "-map", "1:a",
-		"-vf", "scale=1920:1080,format=yuv420p",
-		"-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-g", "60",
+		"-filter_complex", "[0:v]scale=1920:1080,format=yuv420p[bg];" +
+			"[1:v]format=rgba,rotate=a=1.6*PI*t:c=none[ring];" +
+			fmt.Sprintf("[bg][ring]overlay=x=(W-w)/2:y=900:shortest=1,scale=%d:%d,setsar=1,format=yuv420p[v]", f.width, f.height),
+		"-map", "[v]", "-map", "2:a",
+		"-c:v", "libx264", "-preset", "veryfast", "-g", "60",
 		"-c:a", "aac", "-b:a", "64k", "-f", "mpegts", "pipe:1"}
 }
 
@@ -422,6 +433,11 @@ func isHLS(u string) bool {
 func runLive(ctx context.Context, bin, tag string, w *countWriter, out io.Writer, args []string) error {
 	rctx, cancel := context.WithCancel(ctx)
 	began, limit, grace, every := time.Now(), stallLimit(args), liveStart, stallCheck
+	if _, ok := w.ResponseWriter.(*trShim); ok && limit < hlsStall {
+		// A translated channel feeds a delay buffer, not Plex: a short pause
+		// is hidden there, and a reconnect costs more than it saves.
+		limit = hlsStall
+	}
 	sent0 := w.sent()
 	// A new feed has sent nothing until its first audio or video goes out.
 	// Stream tables (PAT/PMT) go out at once and do not count.

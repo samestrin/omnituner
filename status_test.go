@@ -20,8 +20,9 @@ func statusRelay(t *testing.T) *Relay {
 			{Name: "a", M3U: "http://p1/" + secret + "/list.m3u", StreamBase: "http://p1/" + secret, MaxStreams: 2, EPGURL: "http://p1/" + secret + "/epg.xml"},
 			{Name: "b", M3U: "http://p2/" + secret + ".m3u", MaxStreams: 1},
 		},
-		EPGURL: "http://guide/" + secret,
-		Custom: &CustomConfig{Channels: []CustomChannel{{Number: "900.1", Name: "Web One", Type: "hls", URL: "http://cdn/" + secret + "/x.m3u8", Category: "News"}}},
+		EPGURL:    "http://guide/" + secret,
+		Translate: &TranslateConfig{STTURL: "http://stt/" + secret, LLMURL: "http://llm/" + secret, LLMModel: secret, sttKey: secret, llmKey: secret},
+		Custom:    &CustomConfig{Channels: []CustomChannel{{Number: "900.1", Name: "Web One", Type: "hls", URL: "http://cdn/" + secret + "/x.m3u8", Category: "News"}}},
 	}
 	news := &Channel{ID: "7", Name: "News & More", MTA: "201.1", Category: "News", Logo: "https://logo/x.png",
 		Sources: []Source{{Sub: "a", ID: "7", URL: "http://p1/" + secret + "/7"}, {Sub: "b", ID: "77", URL: "http://p2/" + secret + "/77"}}}

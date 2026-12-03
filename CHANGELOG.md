@@ -7,9 +7,11 @@ All notable changes to omnituner are documented in this file. The format follows
 ### Added
 
 - Status page at `/` (data at `/status.json`): subscriptions with health and connections in use, what is playing now and from which feed, the lineup by number block with each channel's sources and the show on now, filters for channels with no guide or one source only, and the web channels. Read-only; no URLs or keys are shown.
+- Translated captions (`translate`): a listed channel gets a copy on the next minor number (for example 706.2 "CA: ICI RDI (English)") that plays the feed 15 seconds behind live with captions in your language. The sound goes to your own Whisper server, the words to your own LLM, and the translation goes into the video as CEA-608 closed captions at the moment it was said. A "Translation Starting" picture plays while the delay fills, with a caption so Plex offers the caption track from the start. The channel's own captions are removed from the copy, so they do not mix with the translation. The start picture is made in the source's picture size and frame rate, so Plex does not restart its converter when the feed begins. Short pauses in the source (4 to 6 seconds is normal for many feeds) are covered by the delay and do not bring the picture back. A malformed LLM reply is asked again once. H.264 channels only. See `docs/translation.md`.
 
 ### Changed
 
+- New look for the "Channel Offline", "VPN Down" and "Translation Starting" screens: the omnituner artwork, title-case titles, and a turning loader ring. The images are JPEGs now, so the binary is smaller than with three large PNGs.
 - A live stream that sends no video is restarted after 4 seconds instead of 8 (12 seconds for HLS inputs such as web channels, which arrive in pieces with normal pauses between them). Some Plex apps give up after about 9 seconds without video, which left too little time for the new feed to start. The splicer makes a restart seamless, so restarting sooner costs little.
 
 ### Fixed

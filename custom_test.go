@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"encoding/xml"
@@ -254,7 +255,7 @@ func TestNumberCustomNextTo(t *testing.T) {
 func TestDefaultOfflineImageIsWritten(t *testing.T) {
 	p := defaultOfflineImage()
 	data, err := os.ReadFile(p)
-	if err != nil || len(data) == 0 || string(data[1:4]) != "PNG" {
+	if err != nil || !bytes.HasPrefix(data, []byte{0xff, 0xd8, 0xff}) { // a JPEG
 		t.Errorf("default offline image at %s: %v (%d bytes)", p, err, len(data))
 	}
 }

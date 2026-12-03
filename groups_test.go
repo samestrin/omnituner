@@ -324,3 +324,29 @@ func TestRefreshNoDuplicateNumbers(t *testing.T) {
 		t.Errorf("want 2 channels, got %v", seen)
 	}
 }
+
+// A channel listed under "translate" gets a copy on the next minor number.
+func TestRefreshAddsTranslatedChannel(t *testing.T) {
+	t.Chdir(t.TempDir()) // refreshM3U writes channel-map.json
+	m3u := "#EXTM3U\n" +
+		"#EXTINF:-1 tvg-id=\"RDI\" group-title=\"Canada\",CA: ICI RDI\nhttps://h/x/2\n"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(m3u)) }))
+	defer srv.Close()
+	cfg := Config{
+		Subscriptions: []Upstream{{Name: "a", M3U: srv.URL}},
+		Categories:    compileCategories([]Category{{Name: "Entertainment", Start: 700, End: 799}}),
+		Dedupe:        new(bool),
+		Translate:     &TranslateConfig{To: "en", Channels: []TranslateChannel{{"CA: ICI RDI", "fr"}}},
+	}
+	r := &Relay{cfg: cfg, chans: map[string]*Channel{}, mtas: map[string]string{}, health: newHealth()}
+	if err := r.refreshM3U(); err != nil {
+		t.Fatal(err)
+	}
+	main, copy := r.chans["2"], r.chans["2-en"]
+	if main == nil || copy == nil {
+		t.Fatalf("chans = %v", r.chans)
+	}
+	if copy.MTA != strings.SplitN(main.MTA, ".", 2)[0]+".2" || copy.TrOf != main.MTA || copy.From != "fr" || len(copy.Sources) != 1 {
+		t.Errorf("main %+v copy %+v", main, copy)
+	}
+}

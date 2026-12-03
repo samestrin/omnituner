@@ -17,6 +17,7 @@ Plex Live TV only accepts tuners. `omnituner` is a tuner that does not exist in 
 | **Fault tolerance** | Every channel keeps a list of sources: the same channel from other subscriptions, other providers and other feeds of the same network. A failing stream, or one that sends no video for 4 seconds, switches to the next source inside the same Plex session; an offline screen plays while nothing works (a "VPN down" screen when the VPN is the cause); per-subscription connection limits and health checks decide what to try first. |
 | **Curation** | Number blocks by type (Locals, News, Sports, Movies and more), extendable with your own groups and sub-groups; repeat feeds merged, including renamed networks; filters and per-group allow-lists; country versions next to the main channel; second sources as `.2`; numbers that stay stable. |
 | **Guide and look** | One XMLTV guide for everything; matching across messy channel names; logos from several public sources; dark logos placed on white; text tiles for channels with no logo; show images from TMDB; tags removed from names. |
+| **Translation** | Optional: a copy of a foreign-language channel with live translated captions, a few seconds behind live, using your own Whisper and LLM servers. |
 | **Privacy** | Optional: all internet traffic through an HTTP proxy, such as a VPN client (gluetun), with any VPN provider. Plex traffic stays local, and nothing goes out directly when the VPN is down. |
 | **Delivery** | `plex-sync` saves the lineup in Plex for you, or keeps it in sync on its own. One Plex DVR with one guide for everything. Behind it, one program presents two HDHomeRun tuner devices (IPTV, and web channels), so Plex respects each source's own stream limit. Docker image with `ffmpeg` and `yt-dlp`. |
 
@@ -229,6 +230,7 @@ All settings live in one JSON file, given as the first argument (default `config
 | `plex` | none | For `plex-sync`: `url`, `dvr` (default: the DVR holding the tuner), `tuner_url` (how Plex reaches `omnituner`, needed only to add a new tuner), `insecure_tls`, `auto_sync` (sync after start-up and on every lineup change). |
 | `show_images` | `true` | Show images from TMDB in the guide, when `TMDB_READ_TOKEN` or `TMDB_API_KEY` is set. See [docs/icons-and-guides.md](docs/icons-and-guides.md#show-images). |
 | `proxy` | none | An `http://host:port` proxy for all internet traffic, for example a VPN client such as gluetun. Plex traffic does not use it. If the proxy is down, streams fail instead of going out directly. See [docs/vpn.md](docs/vpn.md). |
+| `translate` | none | Translated captions: `stt_url`, `stt_model`, `llm_url`, `llm_model`, `to` (`en`), `delay` (`15s`), `channels` (`channel`, `from`). See [docs/translation.md](docs/translation.md). |
 | `proxy_check_url` | `https://www.gstatic.com/generate_204` | Fetched through `proxy` when every source of a channel fails. If it fails too, viewers see a "VPN down" image instead of "Channel offline". |
 | `PLEX_TOKEN` (environment) | none | The Plex token for `plex-sync`. `plex.token` in the config also works but keeps a secret in the file. |
 | `TMDB_READ_TOKEN` or `TMDB_API_KEY` (environment) | none | A free TMDB key, for show images in the guide. |
@@ -276,6 +278,7 @@ The process exits with a non-zero code when the config file cannot be read or is
 - [docs/icons-and-guides.md](docs/icons-and-guides.md): channel icons, show images and merging an antenna guide.
 - [docs/running.md](docs/running.md): running it with Docker or as a systemd service, and reading its logs.
 - [docs/vpn.md](docs/vpn.md): sending its traffic through a VPN with gluetun.
+- [docs/translation.md](docs/translation.md): live translated captions for foreign-language channels.
 - [VISION.md](VISION.md): purpose, audience, principles and what is out of scope.
 
 ## Development

@@ -12,28 +12,38 @@ import (
 // files next to it (useful in containers). ffmpeg needs a path, so the image
 // is written to the temp directory once, on first use.
 //
-//go:embed assets/offline.png
-var offlinePNG []byte
+//go:embed assets/offline.jpg
+var offlineJPG []byte
 
-// vpn-down.png plays instead while a proxy is set and cannot reach the
+// vpn-down.jpg plays instead while a proxy is set and cannot reach the
 // internet, so viewers know the VPN, not the channel, is down.
 //
-//go:embed assets/vpn-down.png
-var vpnDownPNG []byte
+//go:embed assets/vpn-down.jpg
+var vpnDownJPG []byte
+
+// spinner.png is the loader ring that turns on every slate.
+//
+//go:embed assets/spinner.png
+var spinnerPNG []byte
 
 var (
-	offlineOnce, vpnDownOnce sync.Once
-	offlinePath, vpnDownPath string
+	offlineOnce, vpnDownOnce, spinnerOnce sync.Once
+	offlinePath, vpnDownPath, spinnerPath string
 )
 
 func defaultOfflineImage() string {
-	offlineOnce.Do(func() { offlinePath = writeImage("omnituner-offline.png", offlinePNG) })
+	offlineOnce.Do(func() { offlinePath = writeImage("omnituner-offline.jpg", offlineJPG) })
 	return offlinePath
 }
 
 func vpnDownImage() string {
-	vpnDownOnce.Do(func() { vpnDownPath = writeImage("omnituner-vpn-down.png", vpnDownPNG) })
+	vpnDownOnce.Do(func() { vpnDownPath = writeImage("omnituner-vpn-down.jpg", vpnDownJPG) })
 	return vpnDownPath
+}
+
+func spinnerImage() string {
+	spinnerOnce.Do(func() { spinnerPath = writeImage("omnituner-spinner.png", spinnerPNG) })
+	return spinnerPath
 }
 
 func writeImage(name string, data []byte) string {

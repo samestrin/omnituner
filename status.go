@@ -89,16 +89,17 @@ type statusSource struct {
 }
 
 type statusChannel struct {
-	ID       string         `json:"id"`
-	Number   string         `json:"number"`
-	Name     string         `json:"name"`
-	Category string         `json:"category"`
-	Group    string         `json:"group,omitempty"`
-	Logo     string         `json:"logo,omitempty"`
-	Sources  []statusSource `json:"sources"`
-	Guide    string         `json:"guide"` // "shows", "filler" or "none"
-	Now      string         `json:"now,omitempty"`
-	Next     []guideShow    `json:"next,omitempty"`
+	ID         string         `json:"id"`
+	Number     string         `json:"number"`
+	Name       string         `json:"name"`
+	Category   string         `json:"category"`
+	Group      string         `json:"group,omitempty"`
+	Logo       string         `json:"logo,omitempty"`
+	Sources    []statusSource `json:"sources"`
+	Guide      string         `json:"guide"` // "shows", "filler" or "none"
+	Now        string         `json:"now,omitempty"`
+	Next       []guideShow    `json:"next,omitempty"`
+	Translates string         `json:"translates,omitempty"` // translated copy: the language the channel speaks
 }
 
 type statusSub struct {
@@ -173,7 +174,7 @@ func (r *Relay) statusData(now time.Time) statusData {
 	}
 
 	for _, c := range r.sortedChannels() {
-		sc := statusChannel{ID: c.ID, Number: c.MTA, Name: c.Name, Category: c.Category, Group: c.Group, Logo: c.Logo, Guide: "none"}
+		sc := statusChannel{ID: c.ID, Number: c.MTA, Name: c.Name, Category: c.Category, Group: c.Group, Logo: c.Logo, Guide: "none", Translates: c.From}
 		for _, s := range c.Sources {
 			sc.Sources = append(sc.Sources, statusSource{Sub: s.Sub, ID: s.ID, Down: down[s.Sub]})
 		}

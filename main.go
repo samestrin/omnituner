@@ -78,6 +78,7 @@ type Config struct {
 	GuideMap          map[string]string   `json:"guide_map"`          // channel number or name -> guide channel id whose shows it gets
 	DropTitles        []string            `json:"drop_titles"`        // regexes on show titles to remove from the guide; replaces the default list when set
 	Plex              *PlexConfig         `json:"plex"`               // optional: for plex-sync and auto_sync
+	Translate         *TranslateConfig    `json:"translate"`          // optional live translated captions (translate.go)
 	Custom            *CustomConfig       `json:"custom"`             // optional second tuner for web streams (Rumble, YouTube)
 	ShowImages        *bool               `json:"show_images"`        // show images from TMDB when TMDB_READ_TOKEN or TMDB_API_KEY is set; default true
 	Proxy             string              `json:"proxy"`
@@ -102,6 +103,8 @@ type Channel struct {
 	Sub      string   `json:"-"`                 // subscription this playlist entry came from
 	subRank  int      // position of Sub in config (0 = highest priority)
 	URL      string   `json:"-"` // stream URL from the playlist
+	From     string   `json:"-"` // translated copy: the language the channel speaks
+	TrOf     string   `json:"-"` // translated copy: the number of the channel it copies
 }
 
 const (
@@ -322,6 +325,11 @@ func loadConfig(path string) (*Relay, error) {
 	}
 	if cfg.Custom != nil {
 		cfg.Custom.splice = *cfg.Splice
+	}
+	if cfg.Translate != nil {
+		if err := cfg.Translate.check(); err != nil {
+			return nil, err
+		}
 	}
 	reserved, err := cfg.Custom.numberCustom(cfg.Categories)
 	if err != nil {
@@ -594,6 +602,16 @@ func (r *Relay) refreshM3U() error {
 	restNum, restFull := assignNumbers(rest, r.cfg.Categories, r.mtas, usedMaj)
 	full = append(full, restFull...)
 	numbered = append(append(numbered, placed...), restNum...)
+	if r.cfg.Translate != nil {
+		used := map[string]bool{}
+		for _, c := range numbered {
+			used[c.MTA] = true
+		}
+		for n := range taken {
+			used[n] = true
+		}
+		numbered = append(numbered, translatedCopies(numbered, r.cfg.Translate, used)...)
+	}
 	r.chans = map[string]*Channel{}
 	for i := range numbered {
 		r.chans[numbered[i].ID] = &numbered[i]
@@ -821,7 +839,19 @@ func (r *Relay) streamChannel(w http.ResponseWriter, req *http.Request, id strin
 	cw, end := session(fmt.Sprintf("ch %s (%s %s)", id, ch.MTA, ch.Name), req.RemoteAddr, w)
 	reason := "client closed"
 	defer func() { end(reason) }()
-	defer trackSession(cw, liveSession{Kind: "iptv", ID: id, Number: ch.MTA, Name: ch.Name, Client: req.RemoteAddr})()
+	tracked := liveSession{Kind: "iptv", ID: id, Number: ch.MTA, Name: ch.Name, Client: req.RemoteAddr}
+	if ch.From != "" && r.cfg.Translate != nil && *r.cfg.Remux {
+		// The feed goes into the translator; the translator writes to the client.
+		t := newTranslator(req.Context(), r.cfg.Translate, ch.From, r.cfg.FFmpeg, cw, "ch "+id)
+		defer t.close()
+		in := &countWriter{ResponseWriter: &trShim{client: cw, t: t}, since: time.Now()}
+		defer trackSession(in, tracked)()
+		if !r.streamRemux(in, req, id) {
+			reason = "refused, all tuners in use"
+		}
+		return
+	}
+	defer trackSession(cw, tracked)()
 	if *r.cfg.Remux {
 		if !r.streamRemux(cw, req, id) {
 			reason = "refused, all tuners in use"
@@ -1034,7 +1064,13 @@ func (r *Relay) epg(w http.ResponseWriter, req *http.Request) {
 		rewritten = insertXMLTV(rewritten, cs, ps)
 	}
 	rewritten = dropShows(rewritten, r.cfg.dropRE)
-	rewritten = applyGuideMap(rewritten, guideTargets(r.cfg.GuideMap, r.guideNames()), r.cfg.Guides)
+	targets := guideTargets(r.cfg.GuideMap, r.guideNames())
+	for _, c := range r.sortedChannels() {
+		if c.TrOf != "" { // a translated copy shows its channel's guide
+			targets[c.MTA] = c.TrOf
+		}
+	}
+	rewritten = applyGuideMap(rewritten, targets, r.cfg.Guides)
 	rewritten = r.showImages.add(rewritten, r.channelCategories())
 	rewritten = fillGuideGaps(rewritten, time.Now())
 	summary := summarizeGuide(rewritten, time.Now())
