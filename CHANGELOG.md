@@ -4,6 +4,8 @@ All notable changes to omnituner are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-03
+
 ### Changed
 
 - Translation: a listed channel now gets the captions itself, with its own sound, instead of a separate copy, since people watch the captioned channel together. Set `"copy": true` on a channel for the old behavior (a translated copy on the next minor number, with the original left as it is).
@@ -55,6 +57,7 @@ First release.
 - Docker image with `ffmpeg` and `yt-dlp`, a non-root user, a read-only config mount and a data volume.
 - Release binaries for Linux and macOS (`amd64`, `arm64`) with a `checksums.txt` file.
 
-[Unreleased]: https://github.com/samestrin/omnituner/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/samestrin/omnituner/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/samestrin/omnituner/releases/tag/v0.2.1
 [0.2.0]: https://github.com/samestrin/omnituner/releases/tag/v0.2.0
 [0.1.0]: https://github.com/samestrin/omnituner/releases/tag/v0.1.0
