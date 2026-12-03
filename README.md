@@ -21,9 +21,9 @@ Plex Live TV only accepts tuners. `omnituner` is a tuner that does not exist in 
 | **Privacy** | Optional: all internet traffic through an HTTP proxy, such as a VPN client (gluetun), with any VPN provider. Plex traffic stays local, and nothing goes out directly when the VPN is down. |
 | **Delivery** | `plex-sync` saves the lineup in Plex for you, or keeps it in sync on its own. One Plex DVR with one guide for everything. Behind it, one program presents two HDHomeRun tuner devices (IPTV, and web channels), so Plex respects each source's own stream limit. Docker image with `ffmpeg` and `yt-dlp`. |
 
-![A French news channel with live English captions](docs/images/translation-captions.jpg)
+![LCN news in Plex: a split-screen interview with the English caption "You'll be busy before the holiday break."](docs/images/translation-captions.jpg)
 
-*A French news channel (LCN) with the English captions omnituner added. The frame comes from the channel's stream, with its captions drawn by ffmpeg.*
+*LCN, a French-language news channel from Quebec, in Plex with the live English captions omnituner added.*
 
 ## Why
 
